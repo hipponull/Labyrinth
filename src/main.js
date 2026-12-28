@@ -44,7 +44,7 @@ $('#bMini').addEventListener('click',toggleAll);
 $('#stat').addEventListener('click',function(e){if(!paused&&!e.target.closest('#bBag'))tapStat();});
 function setView(v){SAVE.opt.view=v;save();if(v==='first')P.yaw=P.face;else P.face=P.yaw;toast(v==='first'?'Seeing through your eyes':'Watching your hero');}
 window.addEventListener('keydown',function(e){
-  if(paused){if(e.code==='Escape'&&H&&L&&/menu|shop|book|wardrobe|relic|talk|sell|bag|stash/.test(panelKind))closePanel();return;}
+  if(paused){if(e.code==='Escape'&&H&&L&&/menu|shop|book|wardrobe|relic|talk|sell|bag|stash|waystone/.test(panelKind))closePanel();return;}
   keys[e.code]=true;if(/Space|Arrow/.test(e.code))e.preventDefault();if(e.repeat)return;audio();
   if(e.code==='KeyE')special();else if(e.code==='KeyQ')drink();else if(e.code==='KeyH')toggleAll();else if(e.code==='KeyN')toggleMusic();else if(e.code==='KeyV')$('#bView').click();else if(e.code==='KeyM')$('#map').click();else if(e.code==='KeyF')$('#bUse').click();else if(e.code==='KeyI')$('#bBag').click();else if(e.code==='Escape')$('#bMenu').click();
 });

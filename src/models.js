@@ -234,6 +234,18 @@ function mobModel(type){
     mesh(geo('whelm',function(){return new THREE.SphereGeometry(.27,10,6,0,6.283,0,Math.PI/2.3);}),0x55565c,0,.05,0,h);box(.05,.2,.06,0x55565c,0,.06,-.26,h);
     [-1,1].forEach(function(s){spike(h,[s*.22,.14,0],[s*.52,.46,-.05],.08,0xc8bc9c);blob(t,.22,0x55565c,s*.56,.82,0,1.15,.75,1.15);spike(t,[s*.6,.9,0],[s*.8,1.2,0],.06,0x9a9a92);spike(t,[s*.66,.86,-.1],[s*.92,1.02,-.16],.05,0x9a9a92);});
     axe(rig.arms[1].hand,1.15,.34,true);rig.h=2.45;
+  }else if(type==='tyrant'){ /* a horned giant of cracked basalt with fire underneath */
+    var ember=0xff6a10,hot=0xffc030;
+    t=humanoid(rig,b,{skin:c,cloth:0x140c0a,legs:c,chest:c,belly:0x3a201a,flap:0x4a1208,bulk:1.5,hunch:.16});
+    [[-.2,.66,-.41,.5],[.18,.54,-.4,-.6],[0,.36,-.37,.2],[-.26,.3,-.32,-.4],[.28,.76,-.39,.8]].forEach(function(q){var k=box(.04,.3,.03,ember,q[0],q[1],q[2],t,true);k.rotation.z=q[3];});
+    ball(.11,hot,0,.56,-.4,t,true);glow(ember,2.2,0,.6,-.5,t,.55);
+    h=face(t,1.14,-.16,c,hot,{tusks:true});h.scale.set(1.25,1.25,1.25);box(.16,.03,.03,ember,0,-.115,-.245,h,true);
+    [-1,1].forEach(function(s){bone(h,[s*.18,.14,0],[s*.44,.34,.1],.09,.07,0x0c0808);bone(h,[s*.44,.34,.1],[s*.46,.62,-.06],.07,.04,0x0c0808);spike(h,[s*.46,.62,-.06],[s*.34,.8,-.2],.04,0x0c0808);
+      blob(t,.26,0x140c0a,s*.66,.82,0,1.2,.8,1.2);[0,1,2].forEach(function(i){spike(t,[s*(.56+i*.13),.92,.05-i*.06],[s*(.66+i*.18),1.3-i*.1,.05-i*.06],.07,0x3a201a);});
+      cone(.1,.34,ember,s*.66,1.08,0,t,6,true);});
+    for(var f=-2;f<3;f++)cone(.06,.34-Math.abs(f)*.06,f%2?hot:ember,f*.09,.34-Math.abs(f)*.04,.04,h,6,true);
+    var w=grp(0,0,0,rig.arms[1].hand);bone(w,[0,-.3,0],[0,.5,0],.06,.05,0x140c0a);box(.46,1.25,.07,0x2a2224,-.12,1.1,0,w);box(.05,1.25,.09,ember,-.36,1.1,0,w,true);spike(w,[-.12,1.7,0],[-.34,2.05,0],.2,0x2a2224);glow(ember,1.8,-.3,1.2,0,w,.5);w.rotation.set(-1.0,0,-.75);w.position.x=.1;
+    glow(ember,4.5,0,1.2,.2,b,.3);g.scale.set(1.2,1.2,1.2);rig.h=2.75;
   }else{ /* dragon */
     var sc=c,bel=0x9a7444;
     bone(b,[0,1,.6],[0,1.2,-.35],.44,.56,sc);blob(b,.56,sc,0,1.2,-.35);blob(b,.45,sc,0,1,.6);blob(b,.45,bel,0,1,-.4,.9,1,1.15);

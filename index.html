@@ -168,7 +168,7 @@ body.mini #toast{top:calc(env(safe-area-inset-top) + 64px);font-size:14px;paddin
 'use strict';
 if(!window.THREE){document.getElementById('loading').textContent='The 3D engine could not load. Reload the page.';return;}
 /* ---------- data ---------- */
-var VERSION='2026.12.28-g';
+var VERSION='2026.12.29-a';
 var SKEY='labyrinth-save-v1';
 var T=4, WH=3.2;                       /* maze tile size, wall height */
 
@@ -238,7 +238,7 @@ var TAVERNS={
  tav0:{keeper:'Bram',likes:'metal',race:'dwarf',color:0x8a6a4a,
   greet:'Boots off the table and you\'re welcome here. What can I get you?',
   self:['Thirty years I swung a pick under this town. Now I swing a mop.','I pay over the odds for good metal. My brother has a forge.','That crown in the window? Not real. Don\'t tell anyone.'],
-  rumour:['The maze rearranges itself once you beat a floor. Nobody draws maps twice.','A chest that sits too quietly may have teeth.','Every third floor something big holds the key. Eat first.','Monsters wind up before they strike. Step back and they hit air.','Miners swear there\'s a crown down deep worth a year\'s wages.']},
+  rumour:['The maze rearranges itself once you beat a floor. Nobody draws maps twice.','A chest that sits too quietly may have teeth.','Every third floor something big holds the key. Eat first.','Monsters wind up before they strike. Step back and they hit air.','Every tenth floor burns. The thing down there sleeps on more gold than this town has seen.','Miners swear there\'s a crown down deep worth a year\'s wages.']},
  tav1:{keeper:'Vexa',likes:'gem',race:'darkelf',color:0x3a3f55,
   greet:'Sit where you like. The corner table is taken, even when it looks empty.',
   self:['I came up from the deep roads and never went back. The beer is worse here. The company is better.','Gems, I pay well for. Don\'t ask where they go.','I was a sellsword once. Ask me again after closing.'],
@@ -254,11 +254,14 @@ var MOBS={
  skeleton:{n:'Skeleton',hp:45,dmg:9,spd:3,xp:15,coin:6,col:0xcfc4a6},
  sorcerer:{n:'Dark Wizard',hp:55,dmg:8,spd:2.4,xp:18,coin:8,col:0x3c2458,shoot:true},
  mimic:{n:'Mimic',hp:90,dmg:13,spd:3.2,xp:30,coin:30,col:0x5a3a1c},
+ tyrant:{n:'The Cinder Tyrant',hp:430,dmg:16,spd:2.9,xp:260,coin:420,col:0x2c1c18,boss:true},
  minotaur:{n:'The Minotaur',hp:280,dmg:15,spd:3.4,xp:90,coin:80,col:0x5a3a28,boss:true},
  warlord:{n:'The Orc Warlord',hp:300,dmg:16,spd:2.6,xp:100,coin:90,col:0x52683a,boss:true},
  dragon:{n:'Young Dragon',hp:340,dmg:14,spd:2.8,xp:130,coin:130,col:0x70221c,boss:true,shoot:true}
 };
 
+/* which boss holds the key on a floor, if any */
+function bossFor(f){return f%10===0?'tyrant':f%3===0?['minotaur','warlord','dragon'][(f/3-1)%3]:null;}
 function clamp(v,a,b){return v<a?a:v>b?b:v;}
 function byId(a,id){for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return a[0];}
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -598,6 +601,18 @@ function mobModel(type){
     mesh(geo('whelm',function(){return new THREE.SphereGeometry(.27,10,6,0,6.283,0,Math.PI/2.3);}),0x55565c,0,.05,0,h);box(.05,.2,.06,0x55565c,0,.06,-.26,h);
     [-1,1].forEach(function(s){spike(h,[s*.22,.14,0],[s*.52,.46,-.05],.08,0xc8bc9c);blob(t,.22,0x55565c,s*.56,.82,0,1.15,.75,1.15);spike(t,[s*.6,.9,0],[s*.8,1.2,0],.06,0x9a9a92);spike(t,[s*.66,.86,-.1],[s*.92,1.02,-.16],.05,0x9a9a92);});
     axe(rig.arms[1].hand,1.15,.34,true);rig.h=2.45;
+  }else if(type==='tyrant'){ /* a horned giant of cracked basalt with fire underneath */
+    var ember=0xff6a10,hot=0xffc030;
+    t=humanoid(rig,b,{skin:c,cloth:0x140c0a,legs:c,chest:c,belly:0x3a201a,flap:0x4a1208,bulk:1.5,hunch:.16});
+    [[-.2,.66,-.41,.5],[.18,.54,-.4,-.6],[0,.36,-.37,.2],[-.26,.3,-.32,-.4],[.28,.76,-.39,.8]].forEach(function(q){var k=box(.04,.3,.03,ember,q[0],q[1],q[2],t,true);k.rotation.z=q[3];});
+    ball(.11,hot,0,.56,-.4,t,true);glow(ember,2.2,0,.6,-.5,t,.55);
+    h=face(t,1.14,-.16,c,hot,{tusks:true});h.scale.set(1.25,1.25,1.25);box(.16,.03,.03,ember,0,-.115,-.245,h,true);
+    [-1,1].forEach(function(s){bone(h,[s*.18,.14,0],[s*.44,.34,.1],.09,.07,0x0c0808);bone(h,[s*.44,.34,.1],[s*.46,.62,-.06],.07,.04,0x0c0808);spike(h,[s*.46,.62,-.06],[s*.34,.8,-.2],.04,0x0c0808);
+      blob(t,.26,0x140c0a,s*.66,.82,0,1.2,.8,1.2);[0,1,2].forEach(function(i){spike(t,[s*(.56+i*.13),.92,.05-i*.06],[s*(.66+i*.18),1.3-i*.1,.05-i*.06],.07,0x3a201a);});
+      cone(.1,.34,ember,s*.66,1.08,0,t,6,true);});
+    for(var f=-2;f<3;f++)cone(.06,.34-Math.abs(f)*.06,f%2?hot:ember,f*.09,.34-Math.abs(f)*.04,.04,h,6,true);
+    var w=grp(0,0,0,rig.arms[1].hand);bone(w,[0,-.3,0],[0,.5,0],.06,.05,0x140c0a);box(.46,1.25,.07,0x2a2224,-.12,1.1,0,w);box(.05,1.25,.09,ember,-.36,1.1,0,w,true);spike(w,[-.12,1.7,0],[-.34,2.05,0],.2,0x2a2224);glow(ember,1.8,-.3,1.2,0,w,.5);w.rotation.set(-1.0,0,-.75);w.position.x=.1;
+    glow(ember,4.5,0,1.2,.2,b,.3);g.scale.set(1.2,1.2,1.2);rig.h=2.75;
   }else{ /* dragon */
     var sc=c,bel=0x9a7444;
     bone(b,[0,1,.6],[0,1.2,-.35],.44,.56,sc);blob(b,.56,sc,0,1.2,-.35);blob(b,.45,sc,0,1,.6);blob(b,.45,bel,0,1,-.4,.9,1,1.15);
@@ -672,7 +687,7 @@ function cleanHero(h){
   var o={id:String(h.id||'').replace(/[^a-z0-9]/gi,'').slice(0,20)||newId(),name:String(h.name||'Hero').slice(0,18),race:r.id,cls:c.id,
     color:COLORS.indexOf(h.color)>=0?h.color:COLORS[0],hat:byId(HATS,h.hat).id,hats:[],relics:{},
     level:Math.floor(num(h.level,1,1,99)),xp:Math.floor(num(h.xp,0,0,1e9)),coins:Math.floor(num(h.coins,0,0,1e9)),potions:Math.floor(num(h.potions,2,0,99)),
-    wpn:Math.floor(num(h.wpn,0,0,20)),arm:Math.floor(num(h.arm,0,0,8)),floor:Math.floor(num(h.floor,1,1,999)),seed:Math.floor(num(h.seed,1,1,2147483647)),
+    wpn:Math.floor(num(h.wpn,0,0,20)),arm:Math.floor(num(h.arm,0,0,8)),floor:Math.floor(num(h.floor,1,1,999)),deep:Math.floor(Math.max(num(h.deep,1,1,999),num(h.floor,1,1,999))),seed:Math.floor(num(h.seed,1,1,2147483647)),
     kills:Math.floor(num(h.kills,0,0,1e9)),played:num(h.played,0,0,4e12),run:null,
     place:['maze','town','tav0','tav1','home'].indexOf(h.place)>=0?h.place:(h.run?'maze':'town'),bag:cleanItems(h.bag,40),stash:cleanItems(h.stash,STASH_MAX)};
   HATS.forEach(function(t){if(t.id&&Array.isArray(h.hats)&&h.hats.indexOf(t.id)>=0)o.hats.push(t.id);});
@@ -758,12 +773,12 @@ function genMaze(floor,seed){
   cells.sort(function(a,b){return b[2]-a[2];});dead.sort(function(a,b){return b[2]-a[2];});
   var used={'1,1':1};
   function take(list){for(var i=0;i<list.length;i++){var k=list[i][0]+','+list[i][1];if(!used[k]){used[k]=1;return list[i];}}return null;}
-  var exit=take(cells),boss=floor%3===0,key=boss?null:(take(dead)||take(cells));
+  var exit=take(cells),boss=!!bossFor(floor),key=boss?null:(take(dead)||take(cells));
   var mix=cells.filter(function(c2){return c2[2]>5;});
   for(var i=mix.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)),t=mix[i];mix[i]=mix[j];mix[j]=t;}
   var chests=[],mobs=[],want=3+Math.min(4,Math.floor(floor/2)),ch;
   while(chests.length<want&&(ch=take(dead)||take(mix))){var trap=floor>1&&rnd()<.18;if(trap)mobs.push({t:'mimic',x:ch[0],y:ch[1]});else chests.push({x:ch[0],y:ch[1]});}
-  if(boss){var bc=take(cells);mobs.unshift({t:['minotaur','warlord','dragon'][(floor/3-1)%3],x:bc[0],y:bc[1]});}
+  if(boss){var bc=take(cells);mobs.unshift({t:bossFor(floor),x:bc[0],y:bc[1]});}
   var kinds=['orc','brute','wolf','goblin','skeleton','sorcerer'].slice(0,Math.min(6,2+floor));
   var count=Math.min(20,4+Math.round(floor*1.3)),m;
   for(var q=0;q<count&&(m=take(mix));q++)mobs.push({t:kinds[Math.floor(rnd()*kinds.length)],x:m[0],y:m[1]});
@@ -914,6 +929,8 @@ function buildMaze(){
   for(var st=0;st<4;st++)box(2.4,.3,.55,0x8a8478,sx,.15+st*.3,sz+.7-st*.55,world);
   glow(0xffe8b0,3.4,sx,2,sz-.8,world,.6);label('Up to town',sx,3.2,sz-.6).scale.set(3.6,.7,1);
   L.triggers.push({x:sx,z:sz+.4,r:1.5,go:function(){enter('town','maze');}});L.stairs={x:sx,z:sz};
+  /* a tenth floor already won keeps its way home open, in the demon's old lair */
+  if(H.floor%10===0&&L.killed.indexOf(0)>=0)townPortal(mid(m.mobs[0].x),mid(m.mobs[0].y));
   if(run){P.x=run.x;P.z=run.z;P.yaw=run.yaw;P.hp=Math.min(run.hp,maxHp());(run.drops||[]).forEach(function(d){addDrop(d[0],d[1],d[2]);});}
   if(!run||blocked(P.x,P.z,.5)){P.x=mid(1);P.z=mid(2);P.yaw=-Math.PI/2;P.hp=run?P.hp:maxHp();}
 }
@@ -931,6 +948,12 @@ function cutWalls(f){
     if(L.deco[w.k])L.deco[w.k].visible=!see;
   });
   if(changed)L.wallSets.forEach(function(set){set[0].instanceMatrix.needsUpdate=set[1].instanceMatrix.needsUpdate=true;});
+}
+/* a button rather than a doorway, so gathering the hoard can't trigger it by accident */
+function townPortal(x,z){
+  var g=grp(x,0,z,world);ring(1.2,.14,0x6ab0ff,0,1.6,0,g,true);ring(.8,.07,0xffe0a0,0,1.6,0,g,true);glow(0x4a90ff,4,0,1.6,0,g,.8);
+  label('Portal to Hollowford',x,3.6,z).scale.set(4.6,.86,1);
+  L.spots.push({x:x,z:z,r:2.6,label:'🌀 Return to Hollowford',fn:leaveByPortal});
 }
 function glowBar(){
   var g=new THREE.Group(),bg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x201828,depthTest:false,fog:false})),fg=new THREE.Sprite(new THREE.SpriteMaterial({color:0xff5d73,depthTest:false,fog:false}));
@@ -970,13 +993,15 @@ function hurtMob(e,dmg,push){
 }
 function defeat(e){
   L.killed.push(e.i);H.kills++;world.remove(e.md.g);ents.splice(ents.indexOf(e),1);
-  SFX.poof();if(e.t==='minotaur')SFX.roar();burst(e.x,1.2,e.z,-1,e.d.boss?70:26,e.d.boss?9:6);
+  SFX.poof();if(e.t==='minotaur'||e.t==='tyrant')SFX.roar();burst(e.x,1.2,e.z,-1,e.d.boss?70:26,e.d.boss?9:6);
   var got=addCoins(e.d.coin*(1+.25*(H.floor-1))*(.8+Math.random()*.4));
   coinShower(e.x,e.z,e.d.boss?14:4);floatText(e.x,1.4,e.z,'+'+got+' gold','#ffe27a');SFX.coin();
+  if(e.t==='tyrant'){for(var q=0;q<3;q++)scatter(rollItem(2),e.x,e.z);townPortal(e.x,e.z);}
   if(e.d.boss){scatter(rollItem(2),e.x,e.z);scatter(rollItem(2),e.x,e.z);scatter(rollItem(1),e.x,e.z);}
   else if(Math.random()<.5)scatter(rollItem(rarityFor(H.floor)),e.x,e.z);
   if(Math.random()<.09){H.potions=Math.min(99,H.potions+1);toast('It dropped a healing potion.');}
-  if(e.d.boss){L.key=true;L.boss=null;toast(e.d.n+' falls and drops the key!');giveRelic(H.floor%9===3?23:-1);}
+  if(e.d.boss){L.key=true;L.boss=null;toast(e.d.n+' falls and drops the key!');giveRelic(e.t==='minotaur'?23:-1);
+    if(e.t==='tyrant')toast('The Cinder Tyrant falls! A portal home opens where it stood.');}
   else if(e.t==='mimic'&&Math.random()<.6)giveRelic(-1);
   gainXp(e.d.xp*(1+.15*(H.floor-1)));save();
 }
@@ -1191,11 +1216,21 @@ function panelCleared(bonus){
 function clearFloor(){
   L.done=true;SFX.level();var bonus=addCoins(30+H.floor*15);
   /* move the save on straight away, so closing the app here loses nothing */
-  panelCleared(bonus);H.floor++;H.seed=1+Math.floor(Math.random()*2e9);H.run=null;H.place='town';
+  panelCleared(bonus);H.floor++;H.deep=Math.max(H.deep,H.floor);H.seed=1+Math.floor(Math.random()*2e9);H.run=null;H.place='town';
   card.querySelector('.big').textContent='Floor '+(H.floor-1)+' cleared!';
   card.querySelector('.mid2').textContent='Bonus: '+bonus+' gold. Next: '+THEMES[(H.floor-1)%THEMES.length].n+'.';
   save();
 }
+
+/* the waystone in town: step straight to any floor already reached */
+function panelWaystone(){
+  var list='';for(var f=1;f<=H.deep;f++){var boss=bossFor(f);list+=btn('descend',(boss==='tyrant'?'🔥 ':boss?'👑 ':'')+f,'chip','data-v="'+f+'" aria-pressed="'+(f===H.floor)+'"');}
+  openPanel('waystone',xbtn('resume')+'<h2 class="h">Waystone</h2><p>Step down to any floor you have reached. 👑 marks a boss, 🔥 the Cinder Tyrant.</p>'+
+    (H.run?'<p class="note">You are part way through floor '+H.floor+'. Choosing another floor starts that one over.</p>':'')+'<div class="chips">'+list+'</div>');
+  var cur=card.querySelector('[aria-pressed=true]');if(cur)cur.scrollIntoView({block:'nearest'});
+}
+/* through the Tyrant's portal: the floor counts as cleared and you arrive home */
+function leaveByPortal(){clearFloor();closePanel();buildLevel('maze');save();updateHud();SFX.door();arrive();}
 
 /* ---------- files ---------- */
 function exportSave(b){
@@ -1274,13 +1309,16 @@ var acts={
   buy:function(b){var k=b.dataset.v,c=shopCost(k);if(H.coins<c)return;H.coins-=c;if(k==='potion')H.potions++;else H[k]++;SFX.coin();save();var s=card.scrollTop;panelShop();card.scrollTop=s;},
   wake:function(){P.hp=maxHp();H.run={killed:L.killed,opened:L.opened,key:L.key,x:mid(1),z:mid(2),yaw:-Math.PI/2,hp:maxHp(),seen:packSeen(),drops:L.drops.map(function(d){return [d.i,d.x,d.z];})};buildLevel();closePanel();save();},
   next:function(){H.place='maze';P.hp=maxHp();buildLevel();closePanel();save();arrive();},
+  descend:function(b){var f=Math.floor(+b.dataset.v);if(!(f>=1&&f<=H.deep))return;
+    if(f!==H.floor){H.floor=f;H.seed=1+Math.floor(Math.random()*2e9);H.run=null;}
+    closePanel();enter('maze');},
   totown:function(){var from=L.type;closePanel();enter('town',from);},
   bag:function(){panelBag();},
   shop:function(){panelShop();},
   sellmenu:function(){panelSell();},
   backtalk:function(){panelTalk(tavern,'Anything else?');},
   say:function(b){panelTalk(tavern,pick(TAVERNS[tavern][b.dataset.v]));},
-  below:function(){var next=Math.ceil(H.floor/3)*3,boss=MOBS[['minotaur','warlord','dragon'][(next/3-1)%3]].n;
+  below:function(){var next=H.floor;while(!bossFor(next))next++;var boss=MOBS[bossFor(next)].n;
     panelTalk(tavern,'You\'re on floor '+H.floor+', the '+THEMES[(H.floor-1)%THEMES.length].n+'. '+(next===H.floor?boss+' holds the key this time. Keep moving and watch for the wind-up.':'They say '+boss+' waits on floor '+next+'.'));},
   stew:function(){if(H.coins<8){panelTalk(tavern,'No coin, no stew.');return;}H.coins-=8;P.hp=maxHp();SFX.heal();save();updateHud();panelTalk(tavern,'Get that down you. You look better already.');},
   sell:function(b){var i=+b.dataset.v;if(moveItem(H.bag,null,i)){H.coins+=price(i,tavern);SFX.coin();redraw(panelSell);}},
@@ -1363,6 +1401,11 @@ function buildTown(from){
   [-1.25,1.25].forEach(function(o){box(.18,2.4,.18,0x4a3222,wx+o,1.9,wz,world);});var wr=cone(1.9,1,0x6a3a2a,wx,3.5,wz,world,4);wr.rotation.y=Math.PI/4;block2(wx,wz,1.7);
   [[13,8],[13,10],[11,12],[6,12],[13,13],[1,12],[1,6],[13,6]].forEach(function(t){tree(t[0],t[1]);});
   [[5,6],[9,6],[5,10],[9,10]].forEach(function(t){var lx=mid(t[0]),lz=mid(t[1]);cyl(.1,.14,3,0x2a2420,lx,1.5,lz,world,6);ball(.24,0xffd880,lx,3.1,lz,world,true);glow(0xffc860,2.8,lx,3.1,lz,world,.6);block2(lx,lz,.3);});
+  /* the waystone: a ring of old stone that leads to floors already reached */
+  var sx=mid(11),sz=mid(7);cyl(1.3,1.5,.3,0x5a564e,sx,.15,sz,world,8);
+  [-1.1,1.1].forEach(function(o){texBox(.5,2.8,.5,0x6a665e,sx+o,1.6,sz,world,stoneTex());});texBox(2.9,.5,.6,0x6a665e,sx,3.2,sz,world,stoneTex());
+  ring(.75,.08,0x6ab0ff,sx,1.7,sz,world,true);glow(0x4a90ff,3.6,sx,1.7,sz,world,.75);label('Waystone',sx,4.2,sz).scale.set(3.6,.7,1);block2(sx,sz,1.2);
+  L.spots.push({x:sx,z:sz,r:3.2,label:'🌀 Use the waystone',fn:function(){panelWaystone();}});
   npc({race:'orc',color:0x8a6a4a},mid(10),mid(9),-2.2);npc({race:'gnome',color:0x3fae6a},mid(5),mid(7)+1,1.9);
   L.spots.push({x:mid(10),z:mid(9),r:3.2,label:'💬 Talk',fn:function(){toast('"Those taverns buy anything you haul up. Bram likes metal, Vexa likes gems."');}});
   L.spots.push({x:mid(5),z:mid(7)+1,r:3.2,label:'💬 Talk',fn:function(){toast('"Pack full? Leave things in the chest at your home. It\'s the green-roofed house."');}});
@@ -1460,7 +1503,7 @@ $('#bMini').addEventListener('click',toggleAll);
 $('#stat').addEventListener('click',function(e){if(!paused&&!e.target.closest('#bBag'))tapStat();});
 function setView(v){SAVE.opt.view=v;save();if(v==='first')P.yaw=P.face;else P.face=P.yaw;toast(v==='first'?'Seeing through your eyes':'Watching your hero');}
 window.addEventListener('keydown',function(e){
-  if(paused){if(e.code==='Escape'&&H&&L&&/menu|shop|book|wardrobe|relic|talk|sell|bag|stash/.test(panelKind))closePanel();return;}
+  if(paused){if(e.code==='Escape'&&H&&L&&/menu|shop|book|wardrobe|relic|talk|sell|bag|stash|waystone/.test(panelKind))closePanel();return;}
   keys[e.code]=true;if(/Space|Arrow/.test(e.code))e.preventDefault();if(e.repeat)return;audio();
   if(e.code==='KeyE')special();else if(e.code==='KeyQ')drink();else if(e.code==='KeyH')toggleAll();else if(e.code==='KeyN')toggleMusic();else if(e.code==='KeyV')$('#bView').click();else if(e.code==='KeyM')$('#map').click();else if(e.code==='KeyF')$('#bUse').click();else if(e.code==='KeyI')$('#bBag').click();else if(e.code==='Escape')$('#bMenu').click();
 });

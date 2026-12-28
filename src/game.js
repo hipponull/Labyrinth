@@ -8,7 +8,7 @@ function cleanHero(h){
   var o={id:String(h.id||'').replace(/[^a-z0-9]/gi,'').slice(0,20)||newId(),name:String(h.name||'Hero').slice(0,18),race:r.id,cls:c.id,
     color:COLORS.indexOf(h.color)>=0?h.color:COLORS[0],hat:byId(HATS,h.hat).id,hats:[],relics:{},
     level:Math.floor(num(h.level,1,1,99)),xp:Math.floor(num(h.xp,0,0,1e9)),coins:Math.floor(num(h.coins,0,0,1e9)),potions:Math.floor(num(h.potions,2,0,99)),
-    wpn:Math.floor(num(h.wpn,0,0,20)),arm:Math.floor(num(h.arm,0,0,8)),floor:Math.floor(num(h.floor,1,1,999)),seed:Math.floor(num(h.seed,1,1,2147483647)),
+    wpn:Math.floor(num(h.wpn,0,0,20)),arm:Math.floor(num(h.arm,0,0,8)),floor:Math.floor(num(h.floor,1,1,999)),deep:Math.floor(Math.max(num(h.deep,1,1,999),num(h.floor,1,1,999))),seed:Math.floor(num(h.seed,1,1,2147483647)),
     kills:Math.floor(num(h.kills,0,0,1e9)),played:num(h.played,0,0,4e12),run:null,
     place:['maze','town','tav0','tav1','home'].indexOf(h.place)>=0?h.place:(h.run?'maze':'town'),bag:cleanItems(h.bag,40),stash:cleanItems(h.stash,STASH_MAX)};
   HATS.forEach(function(t){if(t.id&&Array.isArray(h.hats)&&h.hats.indexOf(t.id)>=0)o.hats.push(t.id);});
@@ -94,12 +94,12 @@ function genMaze(floor,seed){
   cells.sort(function(a,b){return b[2]-a[2];});dead.sort(function(a,b){return b[2]-a[2];});
   var used={'1,1':1};
   function take(list){for(var i=0;i<list.length;i++){var k=list[i][0]+','+list[i][1];if(!used[k]){used[k]=1;return list[i];}}return null;}
-  var exit=take(cells),boss=floor%3===0,key=boss?null:(take(dead)||take(cells));
+  var exit=take(cells),boss=!!bossFor(floor),key=boss?null:(take(dead)||take(cells));
   var mix=cells.filter(function(c2){return c2[2]>5;});
   for(var i=mix.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)),t=mix[i];mix[i]=mix[j];mix[j]=t;}
   var chests=[],mobs=[],want=3+Math.min(4,Math.floor(floor/2)),ch;
   while(chests.length<want&&(ch=take(dead)||take(mix))){var trap=floor>1&&rnd()<.18;if(trap)mobs.push({t:'mimic',x:ch[0],y:ch[1]});else chests.push({x:ch[0],y:ch[1]});}
-  if(boss){var bc=take(cells);mobs.unshift({t:['minotaur','warlord','dragon'][(floor/3-1)%3],x:bc[0],y:bc[1]});}
+  if(boss){var bc=take(cells);mobs.unshift({t:bossFor(floor),x:bc[0],y:bc[1]});}
   var kinds=['orc','brute','wolf','goblin','skeleton','sorcerer'].slice(0,Math.min(6,2+floor));
   var count=Math.min(20,4+Math.round(floor*1.3)),m;
   for(var q=0;q<count&&(m=take(mix));q++)mobs.push({t:kinds[Math.floor(rnd()*kinds.length)],x:m[0],y:m[1]});
@@ -250,6 +250,8 @@ function buildMaze(){
   for(var st=0;st<4;st++)box(2.4,.3,.55,0x8a8478,sx,.15+st*.3,sz+.7-st*.55,world);
   glow(0xffe8b0,3.4,sx,2,sz-.8,world,.6);label('Up to town',sx,3.2,sz-.6).scale.set(3.6,.7,1);
   L.triggers.push({x:sx,z:sz+.4,r:1.5,go:function(){enter('town','maze');}});L.stairs={x:sx,z:sz};
+  /* a tenth floor already won keeps its way home open, in the demon's old lair */
+  if(H.floor%10===0&&L.killed.indexOf(0)>=0)townPortal(mid(m.mobs[0].x),mid(m.mobs[0].y));
   if(run){P.x=run.x;P.z=run.z;P.yaw=run.yaw;P.hp=Math.min(run.hp,maxHp());(run.drops||[]).forEach(function(d){addDrop(d[0],d[1],d[2]);});}
   if(!run||blocked(P.x,P.z,.5)){P.x=mid(1);P.z=mid(2);P.yaw=-Math.PI/2;P.hp=run?P.hp:maxHp();}
 }
@@ -267,6 +269,12 @@ function cutWalls(f){
     if(L.deco[w.k])L.deco[w.k].visible=!see;
   });
   if(changed)L.wallSets.forEach(function(set){set[0].instanceMatrix.needsUpdate=set[1].instanceMatrix.needsUpdate=true;});
+}
+/* a button rather than a doorway, so gathering the hoard can't trigger it by accident */
+function townPortal(x,z){
+  var g=grp(x,0,z,world);ring(1.2,.14,0x6ab0ff,0,1.6,0,g,true);ring(.8,.07,0xffe0a0,0,1.6,0,g,true);glow(0x4a90ff,4,0,1.6,0,g,.8);
+  label('Portal to Hollowford',x,3.6,z).scale.set(4.6,.86,1);
+  L.spots.push({x:x,z:z,r:2.6,label:'🌀 Return to Hollowford',fn:leaveByPortal});
 }
 function glowBar(){
   var g=new THREE.Group(),bg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x201828,depthTest:false,fog:false})),fg=new THREE.Sprite(new THREE.SpriteMaterial({color:0xff5d73,depthTest:false,fog:false}));
@@ -306,13 +314,15 @@ function hurtMob(e,dmg,push){
 }
 function defeat(e){
   L.killed.push(e.i);H.kills++;world.remove(e.md.g);ents.splice(ents.indexOf(e),1);
-  SFX.poof();if(e.t==='minotaur')SFX.roar();burst(e.x,1.2,e.z,-1,e.d.boss?70:26,e.d.boss?9:6);
+  SFX.poof();if(e.t==='minotaur'||e.t==='tyrant')SFX.roar();burst(e.x,1.2,e.z,-1,e.d.boss?70:26,e.d.boss?9:6);
   var got=addCoins(e.d.coin*(1+.25*(H.floor-1))*(.8+Math.random()*.4));
   coinShower(e.x,e.z,e.d.boss?14:4);floatText(e.x,1.4,e.z,'+'+got+' gold','#ffe27a');SFX.coin();
+  if(e.t==='tyrant'){for(var q=0;q<3;q++)scatter(rollItem(2),e.x,e.z);townPortal(e.x,e.z);}
   if(e.d.boss){scatter(rollItem(2),e.x,e.z);scatter(rollItem(2),e.x,e.z);scatter(rollItem(1),e.x,e.z);}
   else if(Math.random()<.5)scatter(rollItem(rarityFor(H.floor)),e.x,e.z);
   if(Math.random()<.09){H.potions=Math.min(99,H.potions+1);toast('It dropped a healing potion.');}
-  if(e.d.boss){L.key=true;L.boss=null;toast(e.d.n+' falls and drops the key!');giveRelic(H.floor%9===3?23:-1);}
+  if(e.d.boss){L.key=true;L.boss=null;toast(e.d.n+' falls and drops the key!');giveRelic(e.t==='minotaur'?23:-1);
+    if(e.t==='tyrant')toast('The Cinder Tyrant falls! A portal home opens where it stood.');}
   else if(e.t==='mimic'&&Math.random()<.6)giveRelic(-1);
   gainXp(e.d.xp*(1+.15*(H.floor-1)));save();
 }

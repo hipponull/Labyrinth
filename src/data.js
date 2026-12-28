@@ -69,7 +69,7 @@ var TAVERNS={
  tav0:{keeper:'Bram',likes:'metal',race:'dwarf',color:0x8a6a4a,
   greet:'Boots off the table and you\'re welcome here. What can I get you?',
   self:['Thirty years I swung a pick under this town. Now I swing a mop.','I pay over the odds for good metal. My brother has a forge.','That crown in the window? Not real. Don\'t tell anyone.'],
-  rumour:['The maze rearranges itself once you beat a floor. Nobody draws maps twice.','A chest that sits too quietly may have teeth.','Every third floor something big holds the key. Eat first.','Monsters wind up before they strike. Step back and they hit air.','Miners swear there\'s a crown down deep worth a year\'s wages.']},
+  rumour:['The maze rearranges itself once you beat a floor. Nobody draws maps twice.','A chest that sits too quietly may have teeth.','Every third floor something big holds the key. Eat first.','Monsters wind up before they strike. Step back and they hit air.','Every tenth floor burns. The thing down there sleeps on more gold than this town has seen.','Miners swear there\'s a crown down deep worth a year\'s wages.']},
  tav1:{keeper:'Vexa',likes:'gem',race:'darkelf',color:0x3a3f55,
   greet:'Sit where you like. The corner table is taken, even when it looks empty.',
   self:['I came up from the deep roads and never went back. The beer is worse here. The company is better.','Gems, I pay well for. Don\'t ask where they go.','I was a sellsword once. Ask me again after closing.'],
@@ -85,11 +85,14 @@ var MOBS={
  skeleton:{n:'Skeleton',hp:45,dmg:9,spd:3,xp:15,coin:6,col:0xcfc4a6},
  sorcerer:{n:'Dark Wizard',hp:55,dmg:8,spd:2.4,xp:18,coin:8,col:0x3c2458,shoot:true},
  mimic:{n:'Mimic',hp:90,dmg:13,spd:3.2,xp:30,coin:30,col:0x5a3a1c},
+ tyrant:{n:'The Cinder Tyrant',hp:430,dmg:16,spd:2.9,xp:260,coin:420,col:0x2c1c18,boss:true},
  minotaur:{n:'The Minotaur',hp:280,dmg:15,spd:3.4,xp:90,coin:80,col:0x5a3a28,boss:true},
  warlord:{n:'The Orc Warlord',hp:300,dmg:16,spd:2.6,xp:100,coin:90,col:0x52683a,boss:true},
  dragon:{n:'Young Dragon',hp:340,dmg:14,spd:2.8,xp:130,coin:130,col:0x70221c,boss:true,shoot:true}
 };
 
+/* which boss holds the key on a floor, if any */
+function bossFor(f){return f%10===0?'tyrant':f%3===0?['minotaur','warlord','dragon'][(f/3-1)%3]:null;}
 function clamp(v,a,b){return v<a?a:v>b?b:v;}
 function byId(a,id){for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return a[0];}
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}

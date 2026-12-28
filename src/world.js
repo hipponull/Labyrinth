@@ -48,6 +48,11 @@ function buildTown(from){
   [-1.25,1.25].forEach(function(o){box(.18,2.4,.18,0x4a3222,wx+o,1.9,wz,world);});var wr=cone(1.9,1,0x6a3a2a,wx,3.5,wz,world,4);wr.rotation.y=Math.PI/4;block2(wx,wz,1.7);
   [[13,8],[13,10],[11,12],[6,12],[13,13],[1,12],[1,6],[13,6]].forEach(function(t){tree(t[0],t[1]);});
   [[5,6],[9,6],[5,10],[9,10]].forEach(function(t){var lx=mid(t[0]),lz=mid(t[1]);cyl(.1,.14,3,0x2a2420,lx,1.5,lz,world,6);ball(.24,0xffd880,lx,3.1,lz,world,true);glow(0xffc860,2.8,lx,3.1,lz,world,.6);block2(lx,lz,.3);});
+  /* the waystone: a ring of old stone that leads to floors already reached */
+  var sx=mid(11),sz=mid(7);cyl(1.3,1.5,.3,0x5a564e,sx,.15,sz,world,8);
+  [-1.1,1.1].forEach(function(o){texBox(.5,2.8,.5,0x6a665e,sx+o,1.6,sz,world,stoneTex());});texBox(2.9,.5,.6,0x6a665e,sx,3.2,sz,world,stoneTex());
+  ring(.75,.08,0x6ab0ff,sx,1.7,sz,world,true);glow(0x4a90ff,3.6,sx,1.7,sz,world,.75);label('Waystone',sx,4.2,sz).scale.set(3.6,.7,1);block2(sx,sz,1.2);
+  L.spots.push({x:sx,z:sz,r:3.2,label:'🌀 Use the waystone',fn:function(){panelWaystone();}});
   npc({race:'orc',color:0x8a6a4a},mid(10),mid(9),-2.2);npc({race:'gnome',color:0x3fae6a},mid(5),mid(7)+1,1.9);
   L.spots.push({x:mid(10),z:mid(9),r:3.2,label:'💬 Talk',fn:function(){toast('"Those taverns buy anything you haul up. Bram likes metal, Vexa likes gems."');}});
   L.spots.push({x:mid(5),z:mid(7)+1,r:3.2,label:'💬 Talk',fn:function(){toast('"Pack full? Leave things in the chest at your home. It\'s the green-roofed house."');}});

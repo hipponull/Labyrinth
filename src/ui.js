@@ -147,11 +147,21 @@ function panelCleared(bonus){
 function clearFloor(){
   L.done=true;SFX.level();var bonus=addCoins(30+H.floor*15);
   /* move the save on straight away, so closing the app here loses nothing */
-  panelCleared(bonus);H.floor++;H.seed=1+Math.floor(Math.random()*2e9);H.run=null;H.place='town';
+  panelCleared(bonus);H.floor++;H.deep=Math.max(H.deep,H.floor);H.seed=1+Math.floor(Math.random()*2e9);H.run=null;H.place='town';
   card.querySelector('.big').textContent='Floor '+(H.floor-1)+' cleared!';
   card.querySelector('.mid2').textContent='Bonus: '+bonus+' gold. Next: '+THEMES[(H.floor-1)%THEMES.length].n+'.';
   save();
 }
+
+/* the waystone in town: step straight to any floor already reached */
+function panelWaystone(){
+  var list='';for(var f=1;f<=H.deep;f++){var boss=bossFor(f);list+=btn('descend',(boss==='tyrant'?'🔥 ':boss?'👑 ':'')+f,'chip','data-v="'+f+'" aria-pressed="'+(f===H.floor)+'"');}
+  openPanel('waystone',xbtn('resume')+'<h2 class="h">Waystone</h2><p>Step down to any floor you have reached. 👑 marks a boss, 🔥 the Cinder Tyrant.</p>'+
+    (H.run?'<p class="note">You are part way through floor '+H.floor+'. Choosing another floor starts that one over.</p>':'')+'<div class="chips">'+list+'</div>');
+  var cur=card.querySelector('[aria-pressed=true]');if(cur)cur.scrollIntoView({block:'nearest'});
+}
+/* through the Tyrant's portal: the floor counts as cleared and you arrive home */
+function leaveByPortal(){clearFloor();closePanel();buildLevel('maze');save();updateHud();SFX.door();arrive();}
 
 /* ---------- files ---------- */
 function exportSave(b){
@@ -230,13 +240,16 @@ var acts={
   buy:function(b){var k=b.dataset.v,c=shopCost(k);if(H.coins<c)return;H.coins-=c;if(k==='potion')H.potions++;else H[k]++;SFX.coin();save();var s=card.scrollTop;panelShop();card.scrollTop=s;},
   wake:function(){P.hp=maxHp();H.run={killed:L.killed,opened:L.opened,key:L.key,x:mid(1),z:mid(2),yaw:-Math.PI/2,hp:maxHp(),seen:packSeen(),drops:L.drops.map(function(d){return [d.i,d.x,d.z];})};buildLevel();closePanel();save();},
   next:function(){H.place='maze';P.hp=maxHp();buildLevel();closePanel();save();arrive();},
+  descend:function(b){var f=Math.floor(+b.dataset.v);if(!(f>=1&&f<=H.deep))return;
+    if(f!==H.floor){H.floor=f;H.seed=1+Math.floor(Math.random()*2e9);H.run=null;}
+    closePanel();enter('maze');},
   totown:function(){var from=L.type;closePanel();enter('town',from);},
   bag:function(){panelBag();},
   shop:function(){panelShop();},
   sellmenu:function(){panelSell();},
   backtalk:function(){panelTalk(tavern,'Anything else?');},
   say:function(b){panelTalk(tavern,pick(TAVERNS[tavern][b.dataset.v]));},
-  below:function(){var next=Math.ceil(H.floor/3)*3,boss=MOBS[['minotaur','warlord','dragon'][(next/3-1)%3]].n;
+  below:function(){var next=H.floor;while(!bossFor(next))next++;var boss=MOBS[bossFor(next)].n;
     panelTalk(tavern,'You\'re on floor '+H.floor+', the '+THEMES[(H.floor-1)%THEMES.length].n+'. '+(next===H.floor?boss+' holds the key this time. Keep moving and watch for the wind-up.':'They say '+boss+' waits on floor '+next+'.'));},
   stew:function(){if(H.coins<8){panelTalk(tavern,'No coin, no stew.');return;}H.coins-=8;P.hp=maxHp();SFX.heal();save();updateHud();panelTalk(tavern,'Get that down you. You look better already.');},
   sell:function(b){var i=+b.dataset.v;if(moveItem(H.bag,null,i)){H.coins+=price(i,tavern);SFX.coin();redraw(panelSell);}},
