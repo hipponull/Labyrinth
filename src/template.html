@@ -18,7 +18,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
 body.menu #hud,body.menu #floats{visibility:hidden}
-#stat{position:absolute;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 10px);width:min(260px,44vw);background:rgba(28,22,17,.92);border:2px solid var(--gold);border-radius:8px;padding:8px 12px 10px;box-shadow:0 4px 0 rgba(20,10,40,.3)}
+#stat{position:absolute;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 10px);width:min(260px,42vw);pointer-events:auto;cursor:pointer;background:rgba(28,22,17,.92);border:2px solid var(--gold);border-radius:8px;padding:8px 12px 10px;box-shadow:0 4px 0 rgba(20,10,40,.3)}
 #stat .t{display:flex;justify-content:space-between;font:700 17px var(--disp);gap:8px;white-space:nowrap}
 #hname{overflow:hidden;text-overflow:ellipsis}
 .bar{height:16px;border-radius:8px;background:#0d0a08;overflow:hidden;position:relative;margin-top:5px}
@@ -37,7 +37,8 @@ body.indoors #map{display:none}
 #map{pointer-events:auto;width:150px;height:150px;background:rgba(14,11,8,.82);border-radius:6px;border:2px solid var(--gold)}
 #map.big{width:min(80vw,70vh);height:min(80vw,70vh)}
 .hbtn{pointer-events:auto;min-width:50px;min-height:46px;border:2px solid var(--gold);border-radius:8px;background:var(--plum);color:var(--ink);padding:6px 12px;font:600 18px var(--disp);box-shadow:0 4px 0 var(--plum2)}
-.hrow{display:flex;gap:8px}
+.hrow{display:flex;gap:6px}
+.hrow .hbtn{min-width:44px;padding:6px 8px}
 #bMute[aria-pressed=true]{opacity:.65}
 .act span,.face,.animal,.acard .e{filter:sepia(.65) saturate(.8) drop-shadow(0 2px 1px #000)}
 #view{filter:contrast(1.06) saturate(.88)}
@@ -127,15 +128,24 @@ input{flex:1;min-width:150px;min-height:46px;border:3px solid var(--line);border
   #stick{left:14px;width:110px;height:110px}#stick i{left:23px;top:23px}
   #mid{font-size:14px}
 }
+/* shrunken boxes: leave the screen to the game */
+body.ministat #stat{width:112px;padding:5px 7px 7px;opacity:.85}
+body.ministat #stat .t,body.ministat #coinrow{display:none}
+body.ministat .bar{margin-top:0;height:12px}body.ministat .bar span{font-size:10px;line-height:12px}
+body.ministat .bar.xp{height:4px;margin-top:3px}
+#map.small{width:44px;height:44px;opacity:.8}
+body.mini #mid,body.mini #bMute,body.mini #bView{display:none}
+body.mini .hbtn{opacity:.75}
+body.mini #toast{top:calc(env(safe-area-inset-top) + 64px);font-size:14px;padding:6px 12px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style></head>
 <body>
 <canvas id="view"></canvas>
 <div id="floats"></div>
 <div id="hud">
-  <div id="stat"><div class="t"><span id="hname"></span><span id="hlvl"></span></div><div class="bar"><i id="hpf"></i><span id="hpt"></span></div><div class="bar xp"><i id="xpf"></i></div><div id="coinrow"><span>🪙 <span id="coins">0</span></span><button id="bBag" aria-label="Open pack">🎒 <span id="bagn"></span></button></div></div>
+  <div id="stat" role="button" aria-label="Shrink or expand hero box"><div class="t"><span id="hname"></span><span id="hlvl"></span></div><div class="bar"><i id="hpf"></i><span id="hpt"></span></div><div class="bar xp"><i id="xpf"></i></div><div id="coinrow"><span>🪙 <span id="coins">0</span></span><button id="bBag" aria-label="Open pack">🎒 <span id="bagn"></span></button></div></div>
   <div id="mid"><div id="zone"></div><div id="floor"></div><div id="goal"></div></div>
-  <div id="side"><canvas id="map" width="300" height="300" aria-label="Map"></canvas><div class="hrow"><button class="hbtn" id="bMute" aria-label="Mute music">🎵</button><button class="hbtn" id="bView" aria-label="Change view">👁️</button><button class="hbtn" id="bMenu" aria-label="Menu">☰</button></div></div>
+  <div id="side"><canvas id="map" width="300" height="300" aria-label="Map"></canvas><div class="hrow"><button class="hbtn" id="bMute" aria-label="Mute music">🎵</button><button class="hbtn" id="bView" aria-label="Change view">👁️</button><button class="hbtn" id="bMenu" aria-label="Menu">☰</button><button class="hbtn" id="bMini" aria-label="Shrink all boxes">⤡</button></div></div>
   <div id="toast" hidden></div>
   <button class="hbtn" id="bUse" hidden></button>
   <div id="stick"><i></i></div>

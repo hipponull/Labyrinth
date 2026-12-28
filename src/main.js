@@ -27,12 +27,14 @@ $('#bBag').addEventListener('click',function(){if(!paused){audio();panelBag();}}
 $('#bMenu').addEventListener('click',function(){if(!paused){audio();save();panelMenu();}});
 $('#bMute').addEventListener('click',function(){toggleMusic();});
 $('#bView').addEventListener('click',function(){if(!paused)setView(SAVE.opt.view==='first'?'third':'first');});
-$('#map').addEventListener('click',function(){$('#map').classList.toggle('big');});
+$('#map').addEventListener('click',tapMap);
+$('#bMini').addEventListener('click',toggleAll);
+$('#stat').addEventListener('click',function(e){if(!paused&&!e.target.closest('#bBag'))tapStat();});
 function setView(v){SAVE.opt.view=v;save();if(v==='first')P.yaw=P.face;else P.face=P.yaw;toast(v==='first'?'Seeing through your eyes':'Watching your hero');}
 window.addEventListener('keydown',function(e){
   if(paused){if(e.code==='Escape'&&H&&L&&/menu|shop|book|wardrobe|relic|talk|sell|bag|stash/.test(panelKind))closePanel();return;}
   keys[e.code]=true;if(/Space|Arrow/.test(e.code))e.preventDefault();if(e.repeat)return;audio();
-  if(e.code==='KeyE')special();else if(e.code==='KeyQ')drink();else if(e.code==='KeyN')toggleMusic();else if(e.code==='KeyV')$('#bView').click();else if(e.code==='KeyM')$('#map').click();else if(e.code==='KeyF')$('#bUse').click();else if(e.code==='KeyI')$('#bBag').click();else if(e.code==='Escape')$('#bMenu').click();
+  if(e.code==='KeyE')special();else if(e.code==='KeyQ')drink();else if(e.code==='KeyH')toggleAll();else if(e.code==='KeyN')toggleMusic();else if(e.code==='KeyV')$('#bView').click();else if(e.code==='KeyM')$('#map').click();else if(e.code==='KeyF')$('#bUse').click();else if(e.code==='KeyI')$('#bBag').click();else if(e.code==='Escape')$('#bMenu').click();
 });
 window.addEventListener('keyup',function(e){keys[e.code]=false;});
 window.addEventListener('blur',releaseInput);
@@ -254,7 +256,7 @@ window.addEventListener('pagehide',function(){if(H&&L)save();});
 document.addEventListener('visibilitychange',function(){if(document.hidden){releaseInput();if(H&&L)save();}else checkUpdate();});
 setInterval(checkUpdate,300000);
 
-resize();showMute();panelTitle();$('#loading').hidden=true;checkUpdate();
+resize();showMute();showBoxes();panelTitle();$('#loading').hidden=true;checkUpdate();
 requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});

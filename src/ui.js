@@ -188,6 +188,18 @@ function panelImport(){
 function toggleMusic(){var o=SAVE.opt;if(o.music){o.mprev=o.music;o.music=0;}else o.music=o.mprev||2;audio();applyVolumes();save();showMute();}
 function showMute(){var b=$('#bMute'),off=!SAVE.opt.music;b.textContent=off?'🔇':'🎵';b.setAttribute('aria-pressed',off);b.setAttribute('aria-label',off?'Unmute music':'Mute music');}
 
+/* boxes shrink one at a time (tap the hero box or the map) or all at once (the arrows button) */
+function showBoxes(){
+  var o=SAVE.opt,c=document.body.classList,size=o.map==null?1:o.map;
+  c.toggle('mini',!!o.mini);c.toggle('ministat',!!(o.mini||o.ministat));
+  var m=$('#map');m.classList.toggle('small',o.mini?size!==2:size===0);m.classList.toggle('big',size===2);
+  var b=$('#bMini');b.textContent=o.mini?'⤢':'⤡';b.setAttribute('aria-label',o.mini?'Expand all boxes':'Shrink all boxes');
+}
+function toggleAll(){var o=SAVE.opt;o.mini=!o.mini;if(!o.mini){o.ministat=false;if(o.map===0)o.map=1;}else if(o.map===2)o.map=1;save();showBoxes();}
+function tapStat(){var o=SAVE.opt;if(o.mini){toggleAll();return;}o.ministat=!o.ministat;save();showBoxes();}
+/* the map cycles: normal, large, small. While everything is shrunk it just opens and closes. */
+function tapMap(){var o=SAVE.opt,size=o.map==null?1:o.map;o.map=o.mini?(size===2?1:2):[1,2,0][size];save();showBoxes();}
+
 /* ---------- panel buttons ---------- */
 var acts={
   play:function(b){var h=SAVE.heroes.filter(function(x){return x.id===b.dataset.id;})[0];if(h)startHero(h);},
