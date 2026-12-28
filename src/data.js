@@ -43,7 +43,7 @@ var RELICS=[
 
 /* things that fill your pack and sell for gold: name, icon, value, kind, rarity */
 var ITEMS=[
- ['Copper goblet','🏆',10,'metal',0],['Dented helm','⛑️',12,'metal',0],['Old coins','🪙',8,'metal',0],['Wolf fang','🦷',9,'curio',0],['Bat wing','🦇',7,'curio',0],['Glowcap','🍄',11,'curio',0],['Quartz shard','🔹',14,'gem',0],
+ ['Copper goblet','🏆',10,'metal',0],['Dented helm','⛑️',12,'metal',0],['Old coins','🪙',8,'metal',0],['Wolf fang','🦷',9,'curio',0],['Wolf pelt','🐺',7,'curio',0],['Glowcap','🍄',11,'curio',0],['Quartz shard','🔹',14,'gem',0],
  ['Silver ring','💍',30,'metal',1],['Amber bead','🟠',28,'gem',1],['Spell scroll','📜',35,'curio',1],['Carved idol','🗿',40,'curio',1],['Silver dagger','🔪',38,'metal',1],
  ['Ruby','🔴',90,'gem',2],['Gold chalice','🏆',100,'metal',2],['Dragon scale','🐲',110,'curio',2],['Sapphire','🔷',95,'gem',2],['Ancient crown','👑',200,'metal',2]
 ];
@@ -78,15 +78,15 @@ var TAVERNS={
 
 /* hp/dmg are floor-1 values */
 var MOBS={
- slime:{n:'Cave Slime',hp:40,dmg:8,spd:2.6,xp:10,coin:4,col:0x46784a},
- fungus:{n:'Fungus Brute',hp:60,dmg:10,spd:2.1,xp:14,coin:5,col:0x6a3a34},
- bat:{n:'Giant Bat',hp:30,dmg:6,spd:4.4,xp:11,coin:4,col:0x3a2e48},
- goblin:{n:'Goblin',hp:50,dmg:9,spd:3.8,xp:15,coin:9,col:0x566428},
- wraith:{n:'Wraith',hp:45,dmg:9,spd:3,xp:15,coin:6,col:0x687284},
- imp:{n:'Fire Imp',hp:55,dmg:8,spd:2.4,xp:18,coin:8,col:0x8a2c1c,shoot:true},
+ orc:{n:'Orc Raider',hp:40,dmg:8,spd:2.6,xp:10,coin:4,col:0x66804a},
+ brute:{n:'Cave Troll',hp:60,dmg:10,spd:2.1,xp:14,coin:5,col:0x6e6a5c},
+ wolf:{n:'Dire Wolf',hp:30,dmg:6,spd:4.4,xp:11,coin:4,col:0x4a4440},
+ goblin:{n:'Goblin',hp:50,dmg:9,spd:3.8,xp:15,coin:9,col:0x7a8a38},
+ skeleton:{n:'Skeleton',hp:45,dmg:9,spd:3,xp:15,coin:6,col:0xcfc4a6},
+ sorcerer:{n:'Dark Wizard',hp:55,dmg:8,spd:2.4,xp:18,coin:8,col:0x3c2458,shoot:true},
  mimic:{n:'Mimic',hp:90,dmg:13,spd:3.2,xp:30,coin:30,col:0x5a3a1c},
- minotaur:{n:'The Minotaur',hp:280,dmg:15,spd:3.4,xp:90,coin:80,col:0x52321f,boss:true},
- ooze:{n:'Ooze Lord',hp:300,dmg:16,spd:2.6,xp:100,coin:90,col:0x4e3866,boss:true},
+ minotaur:{n:'The Minotaur',hp:280,dmg:15,spd:3.4,xp:90,coin:80,col:0x5a3a28,boss:true},
+ warlord:{n:'The Orc Warlord',hp:300,dmg:16,spd:2.6,xp:100,coin:90,col:0x52683a,boss:true},
  dragon:{n:'Young Dragon',hp:340,dmg:14,spd:2.8,xp:130,coin:130,col:0x70221c,boss:true,shoot:true}
 };
 

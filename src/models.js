@@ -101,50 +101,184 @@ function heroModel(c){
   return {g:g,body:body,legs:legs,arms:arms,wpn:wpn,head:head,eye:1.76*R.h};
 }
 
-function eyes(p,y,z,s,gap){[-1,1].forEach(function(k){ball(.09*s,0xd8a020,k*gap,y,z,p,true);box(.025*s,.11*s,.03,0x140a04,k*gap,y,z-.09*s,p,true);});}
-function brows(p,y,z,gap){[-1,1].forEach(function(k){var b=box(.22,.055,.05,0x2a1a1a,k*gap,y,z,p);b.rotation.z=k*.35;});}
-function evil(p,y,z,gap,c){[-1,1].forEach(function(k){ball(.07,c,k*gap,y,z,p,true).scale.set(1.3,.7,1);});}
+/* ---------- monsters: jointed creatures, all facing -z ---------- */
+/* a tapered limb from point a to point b */
+var UP=new THREE.Vector3(0,1,0);
+function bone(p,a,b,r1,r2,c){
+  var d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),len=d.length();
+  var m=mesh(geo('n'+r1+','+r2+','+len.toFixed(3),function(){return new THREE.CylinderGeometry(r2,r1,len,7);}),c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,p);
+  m.quaternion.setFromUnitVectors(UP,d.normalize());return m;
+}
+function blob(p,r,c,x,y,z,sx,sy,sz){var m=ball(r,c,x,y,z,p);m.scale.set(sx||1,sy||1,sz||1);return m;}
+function spike(p,a,b,r,c){var m=bone(p,a,b,r,.004,c);return m;}
+/* a two-part leg with a knee: hip group swings, knee group bends */
+function leg(p,x,y,z,up,low,r,c,boot,rig,phase){
+  var hip=grp(x,y,z,p);bone(hip,[0,0,0],[0,-up,-.04],r,r*.75,c);var knee=grp(0,-up,-.04,hip);
+  bone(knee,[0,0,0],[0,-low,.04],r*.75,r*.55,c);box(r*2,.11,r*3.2,boot,0,-low,-r*.6,knee);rig.legs.push({hip:hip,knee:knee,ph:phase});
+}
+function arm(p,x,y,z,up,low,r,c,skin,rest,bend,side){
+  var sh=grp(x,y,z,p);bone(sh,[0,0,0],[side*.07,-up,0],r,r*.75,c);var el=grp(side*.07,-up,0,sh);
+  bone(el,[0,0,0],[0,-low,0],r*.8,r*.55,skin);ball(r*.75,skin,0,-low,0,el);var hand=grp(0,-low,0,el);
+  sh.rotation.x=rest;el.rotation.x=bend;sh.rotation.z=side*.12;return {sh:sh,el:el,hand:hand,rest:rest,bend:bend};
+}
+/* weapons are built upright in the fist, then tipped forward */
+function blade(hand,len,w,steel){var g=grp(0,0,0,hand);bone(g,[0,-.14,0],[0,.1,0],.04,.04,0x2e2016);box(w*3,.05,.08,0x5a5048,0,.12,0,g);box(w,len,.035,steel,0,.14+len/2,0,g);spike(g,[0,.14+len,0],[0,.14+len+w*1.6,0],w*.55,steel);g.rotation.x=-1.5;return g;}
+function axe(hand,len,size,both){var g=grp(0,0,0,hand);bone(g,[0,-.25,0],[0,len,0],.05,.045,0x3a2818);(both?[-1,1]:[-1]).forEach(function(k){
+  var h=mesh(geo('axe'+size,function(){return new THREE.CylinderGeometry(size,size,.06,10,1,false,0,Math.PI);}),0x767a80,0,len-size*.7,0,g);h.rotation.set(0,0,Math.PI/2);h.rotation.y=k<0?0:Math.PI;h.position.z=k*.04;});
+  spike(g,[0,len,0],[0,len+.18,0],.05,0x767a80);g.rotation.x=-1.35;return g;}
+function club(hand){var g=grp(0,0,0,hand);bone(g,[0,-.2,0],[0,1.05,0],.07,.2,0x4a3420);[[.18,.85,0],[-.18,.75,.04],[0,.95,-.18],[.05,.65,.17],[-.1,1.02,-.1]].forEach(function(q){spike(g,[q[0]*.5,q[1],q[2]*.5],[q[0]*1.6,q[1]+.05,q[2]*1.6],.05,0x8a8a86);});g.rotation.x=-1.4;return g;}
+function staff(hand,orb){var g=grp(0,0,0,hand);bone(g,[0,-.9,0],[0,.95,0],.035,.045,0x2e2016);blob(g,.11,0xc8bfa8,0,1.05,0,1,1.1,1);[-1,1].forEach(function(k){ball(.028,0x140a04,k*.04,1.07,-.1,g);spike(g,[k*.07,1.02,0],[k*.18,1.32,0],.03,0x2e2016);});ball(.085,orb,0,1.3,0,g,true);glow(orb,1,0,1.3,0,g,.7);return g;}
+/* head with brow, nose, jaw and small glowing eyes; kind sets the ears and tusks */
+function face(p,y,z,skin,eye,o){
+  var h=grp(0,y,z,p);blob(h,.23,skin,0,.02,0,1,1.08,1.02);box(.3,.07,.12,shade(skin,.78),0,.08,-.18,h);
+  blob(h,.13,shade(skin,.92),0,-.14,-.09,1.35,.75,1.1);box(.17,.028,.03,0x1c0c08,0,-.115,-.232,h);
+  [-1,1].forEach(function(k){ball(.033,eye,k*.085,.025,-.215,h,true);
+    if(o.ears)spike(h,[k*.2,.02,.02],[k*(.2+o.ears),.02+o.ears*.45,.1],.075,skin);
+    if(o.tusks)spike(h,[k*.09,-.16,-.2],[k*.12,-.03,-.25],.03,0xd8cfae);});
+  if(o.nose)spike(h,[0,-.01,-.2],[0,-.07,-.2-o.nose],.055,shade(skin,.9));else box(.09,.11,.08,shade(skin,.88),0,-.035,-.23,h);
+  return h;
+}
+/* the shared two-legged body */
+function humanoid(rig,b,o){
+  var skin=o.skin,cloth=o.cloth,k=o.bulk||1,lr=.13*k;
+  [-1,1].forEach(function(s,i){leg(b,s*.19*k,.94,0,.46,.46,lr,o.legs||cloth,0x1e140c,rig,i*Math.PI);});
+  var t=grp(0,.94,0,b);t.rotation.x=-(o.hunch||.08);
+  bone(t,[0,-.04,0],[0,.36,0],.24*k,.22*k,o.belly||skin);
+  var ch=bone(t,[0,.3,0],[0,.8,0],.23*k,.38*k,o.chest||skin);ch.scale.z=.72;
+  blob(t,.38*k,o.chest||skin,0,.78,0,1,.42,.72);
+  bone(t,[0,-.02,0],[0,.1,0],.27*k,.27*k,0x2a1a0e);box(.14,.11,.05,0x8a7440,0,.04,-.27*k,t);
+  [-1,0,1].forEach(function(s){var f=box(.16,.34,.04,o.flap||0x3a2a1c,s*.17*k,-.2,-.22*k,t);f.rotation.z=s*.12;});
+  bone(t,[0,.8,0],[0,.98,-.04],.13*k,.11,skin);
+  var sx=.43*k;
+  rig.arms=[arm(t,-sx,.74,0,.4,.4,.11*k,o.sleeve||skin,skin,.15,.35,-1),arm(t,sx,.74,0,.4,.4,.11*k,o.sleeve||skin,skin,.3,.8,1)];
+  return t;
+}
+function roundShield(a,c,rim){var g=grp(-.09,0,-.04,a.hand);var d=cyl(.34,.34,.06,c,0,0,0,g,10);d.rotation.x=Math.PI/2;var r=ring(.33,.03,rim,0,0,-.03,g);ball(.08,rim,0,0,-.07,g);g.rotation.x=-.4;}
 
-/* monsters also face -z */
+function quadLegs(rig,b,w,y,z0,z1,r,c,paw){
+  [[-w,z0,0],[w,z0,Math.PI],[-w,z1,Math.PI],[w,z1,0]].forEach(function(q){leg(b,q[0],y,q[1],y*.5,y*.5,r,c,paw,rig,q[2]);});
+}
+function wing(rig,b,s,c){
+  var w=grp(s*.42,1.55,.1,b),pts=[[0,0,0],[.7,.75,.15],[1.9,.55,.45],[1.55,-.05,.6],[1.15,.1,.55],[.95,-.4,.65],[.55,-.15,.5],[.15,-.45,.35]];
+  var v=[],P0=pts[0];for(var i=1;i<pts.length-1;i++)[P0,pts[i],pts[i+1]].forEach(function(p){v.push(p[0]*s,p[1],p[2]);});
+  var gm=geo('wingm'+s,function(){var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();return g;});
+  var key='wing'+c,m=new THREE.Mesh(gm,MATS[key]||(MATS[key]=new THREE.MeshPhongMaterial({color:c,side:THREE.DoubleSide,flatShading:true})));w.add(m);
+  [1,2,5].forEach(function(i){bone(w,[0,0,0],[pts[i][0]*s,pts[i][1],pts[i][2]],.05,.015,shade(c,1.5));});rig.wings.push(w);
+}
+
 function mobModel(type){
-  var d=MOBS[type],c=d.col,g=new THREE.Group(),b=grp(0,0,0,g),parts={g:g,b:b,wings:[],h:1.6};
-  if(type==='slime'||type==='ooze'){
-    var j=mesh(geo('jel',function(){return new THREE.SphereGeometry(.75,14,10);}),c,0,.6,0,b);j.material=new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:.85});j.scale.y=.82;
-    evil(b,.78,-.68,.24,0xfff080);box(.36,.05,.05,0x10201a,0,.48,-.73,b);
-    if(type==='ooze'){var cr=hatModel('crown',c);cr.position.y=1.17;cr.scale.set(1.5,1.5,1.5);b.add(cr);}
-  }else if(type==='fungus'){
-    cyl(.34,.46,.8,0xf2e4c8,0,.45,0,b);var cp=mesh(geo('mcap',function(){return new THREE.SphereGeometry(.8,14,8,0,6.283,0,Math.PI/2);}),c,0,.8,0,b);cp.scale.y=.75;cyl(.78,.78,.05,0xf2e4c8,0,.8,0,b,14);
-    [[0,1.4,0],[.45,1.15,-.45],[-.5,1.15,.2],[.3,1.15,.55]].forEach(function(p){ball(.13,0xffffff,p[0],p[1],p[2],b).scale.y=.55;});evil(b,.55,-.42,.16,0xffb040);brows(b,.68,-.46,.17);
-  }else if(type==='bat'){
-    ball(.42,c,0,1.3,0,b);evil(b,1.38,-.4,.15,0xff5040);[-1,1].forEach(function(s){cone(.11,.28,c,s*.24,1.72,0,b,4);var w=grp(s*.34,1.34,0,b);var m=cone(.3,.85,shade(c,.7),s*.4,0,0,w,3);m.rotation.z=-s*Math.PI/2;m.scale.z=.12;parts.wings.push(w);cone(.035,.13,0xffffff,s*.09,1.13,-.38,b,4).rotation.x=Math.PI;});parts.h=2;
+  var d=MOBS[type],c=d.col,g=new THREE.Group(),b=grp(0,0,0,g),rig={g:g,b:b,wings:[],legs:[],arms:[],h:2.1},t,h;
+  if(type==='orc'){
+    t=humanoid(rig,b,{skin:c,cloth:0x3a2a1e,chest:0x4a3422,sleeve:c,bulk:1.12,hunch:.2});
+    face(t,1.1,-.12,c,0xff5030,{ears:.17,tusks:true});bone(t,[0,1.3,-.14],[0,1.36,.1],.06,.04,0x14100c);
+    [-1,1].forEach(function(s){blob(t,.17,0x55565a,s*.47,.8,0,1.1,.7,1.1);spike(t,[s*.5,.86,0],[s*.66,1.08,0],.05,0x9a9a92);});
+    var strap=box(.09,.75,.04,0x1e140c,0,.52,-.29,t);strap.rotation.z=.7;
+    axe(rig.arms[1].hand,.75,.24);
+  }else if(type==='brute'){
+    t=humanoid(rig,b,{skin:c,cloth:0x3c3022,legs:shade(c,.8),belly:shade(c,1.15),bulk:1.5,hunch:.32});
+    blob(t,.36,shade(c,1.15),0,.2,-.1,1.15,1,1);face(t,1.04,-.28,shade(c,.95),0xffb030,{ears:.12,tusks:true});
+    [[-.25,.9,.2],[.1,.98,.24],[.32,.82,.22],[0,.7,.3]].forEach(function(q){blob(t,.1,shade(c,.65),q[0],q[1],q[2]);});
+    club(rig.arms[1].hand);g.scale.set(1.08,1.08,1.08);rig.h=2.35;
   }else if(type==='goblin'){
-    cyl(.24,.34,.6,0x8a6a4a,0,.55,0,b,7);ball(.36,c,0,1.13,0,b);[-1,1].forEach(function(s){var e=cone(.13,.55,c,s*.55,1.22,0,b,4);e.rotation.z=-s*1.45;box(.16,.3,.18,c,s*.15,.15,0,b);box(.12,.45,.14,c,s*.38,.62,0,b);});
-    evil(b,1.2,-.34,.13,0xffe040);ball(.09,shade(c,.8),0,1.08,-.38,b);box(.24,.04,.04,0x2a3a1a,0,.96,-.33,b);
-    var cl=cyl(.13,.06,.7,0x5a3a22,.5,.72,-.2,b,7);cl.rotation.x=-.5;ball(.15,0x5a3a22,.5,1.02,-.36,b);
-  }else if(type==='wraith'){
-    var gm=new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:.72,emissive:0x10142a});
-    var h=mesh(geo('gh',function(){return new THREE.SphereGeometry(.55,14,10);}),c,0,1.25,0,b);h.material=gm;
-    var s1=mesh(geo('ghs',function(){return new THREE.CylinderGeometry(.55,.68,.8,14,1,true);}),c,0,.85,0,b);s1.material=gm;
-    for(var i=0;i<7;i++){var a=i/7*6.283;var t=cone(.17,.34,c,Math.cos(a)*.52,.3,Math.sin(a)*.52,b,6);t.rotation.x=Math.PI;t.material=gm;}
-    var hood=mesh(geo('wh',function(){return new THREE.SphereGeometry(.6,12,8,0,6.283,0,Math.PI/1.8);}),0x242438,0,1.34,.08,b);hood.rotation.x=.3;ball(.36,0x0c0c16,0,1.25,-.28,b,true);evil(b,1.3,-.64,.13,0x8affe0);parts.h=2.1;
-  }else if(type==='imp'){
-    ball(.4,c,0,.7,0,b).scale.set(1,1.15,.9);ball(.34,c,0,1.32,0,b);evil(b,1.38,-.31,.13,0xffe040);[-1,1].forEach(function(s){var h=cone(.08,.3,0xf6e2b0,s*.2,1.68,0,b,5);h.rotation.z=-s*.35;box(.14,.34,.16,c,s*.18,.18,0,b);var w=grp(s*.3,1,.2,b);var m=cone(.25,.7,shade(c,.6),s*.33,0,0,w,3);m.rotation.z=-s*1.4;m.scale.z=.12;parts.wings.push(w);});
-    ball(.16,0xffa030,0,1,-.6,b,true);glow(0xff7a2a,1.3,0,1,-.6,b);parts.h=2;
+    t=humanoid(rig,b,{skin:c,cloth:0x4a3420,legs:c,chest:0x5a4028,bulk:.82,hunch:.38});
+    h=face(t,1.14,-.16,c,0xffd030,{ears:.42,nose:.2});h.scale.set(1.2,1.2,1.2);
+    blade(rig.arms[1].hand,.42,.09,0x8a8e94);box(.3,.3,.18,0x3a2a1a,.05,.45,.3,t);
+    g.scale.set(.74,.74,.74);rig.h=1.75;
+  }else if(type==='skeleton'){
+    var bn=c,dk=shade(c,.62);
+    [-1,1].forEach(function(s,i){leg(b,s*.15,.94,0,.46,.46,.06,bn,dk,rig,i*Math.PI);});
+    t=grp(0,.94,0,b);t.rotation.x=-.12;blob(t,.17,dk,0,0,0,1.4,.6,.9);bone(t,[0,0,.04],[0,.92,.02],.05,.045,bn);
+    [.34,.47,.6,.73].forEach(function(y,i){var r=ring(.19+i*.022,.03,bn,0,y,-.02,t);r.rotation.x=Math.PI/2;r.scale.y=.75;});
+    bone(t,[-.36,.8,0],[.36,.8,0],.045,.045,bn);
+    h=grp(0,1.08,-.05,t);blob(h,.21,bn,0,.03,0,1,1.05,1.05);box(.2,.08,.16,dk,0,-.19,-.07,h);for(var i=-3;i<4;i++)box(.018,.05,.02,bn,i*.028,-.13,-.19,h);
+    [-1,1].forEach(function(s){blob(h,.062,0x0c0806,s*.075,.02,-.17,1,1,.6);ball(.022,0x6ae0ff,s*.075,.02,-.215,h,true);});
+    box(.035,.05,.03,0x1a100a,0,-.06,-.2,h);
+    rig.arms=[arm(t,-.36,.8,0,.4,.4,.05,bn,bn,.3,.9,-1),arm(t,.36,.8,0,.4,.4,.05,bn,bn,.3,.8,1)];
+    blade(rig.arms[1].hand,.75,.09,0x8a6a54);roundShield(rig.arms[0],0x4a3420,0x6a625a);
+  }else if(type==='sorcerer'){
+    var robe=c,trim=0x8a6a2a,skin=0xb4a896;
+    bone(b,[0,.04,0],[0,1.3,0],.56,.25,robe);box(.14,1.16,.04,trim,0,.66,-.42,b).rotation.x=.25;
+    t=grp(0,1.2,0,b);bone(t,[0,0,0],[0,.45,0],.24,.32,robe).scale.z=.75;bone(t,[0,-.02,0],[0,.08,0],.27,.27,trim);
+    h=face(t,.72,-.08,skin,0xc060ff,{nose:.1});spike(h,[0,-.14,-.14],[0,-.62,-.2],.13,0x9a968c);
+    var hood=mesh(geo('shood',function(){return new THREE.SphereGeometry(.34,10,8,Math.PI*1.78,Math.PI*1.44,0,Math.PI*.68);}),shade(robe,.75),0,.77,-.04,t);hood.material=new THREE.MeshPhongMaterial({color:shade(robe,.75),side:THREE.DoubleSide,flatShading:true});hood.userData.own=1;
+    spike(t,[0,.98,.08],[0,1.22,.4],.2,shade(robe,.75));
+    blob(t,.3,shade(robe,.75),0,.46,0,1.25,.4,.9);
+    rig.arms=[arm(t,-.34,.4,0,.34,.36,.12,robe,skin,.35,1,-1),arm(t,.34,.4,0,.34,.36,.12,robe,skin,.35,.9,1)];
+    var st=staff(rig.arms[1].hand,0xb050ff);st.rotation.x=-1.2;rig.caster=true;rig.h=2.5;
+  }else if(type==='wolf'){
+    var f2=shade(c,1.35);
+    bone(b,[0,.82,.45],[0,.9,-.3],.25,.34,c);blob(b,.34,c,0,.9,-.3);blob(b,.26,c,0,.82,.45);blob(b,.24,f2,0,.76,-.34,1,1,1.2);
+    bone(b,[0,.98,-.4],[0,1.2,-.72],.24,.16,c);for(var j=0;j<6;j++)spike(b,[0,1.16-j*.035,-.55+j*.2],[0,1.36-j*.045,-.4+j*.2],.07,shade(c,.7));
+    h=grp(0,1.22,-.78,b);blob(h,.19,c,0,0,0,1,.95,1);bone(h,[0,-.02,-.08],[0,-.08,-.44],.12,.065,c);blob(h,.05,0x0c0806,0,-.06,-.45);bone(h,[0,-.14,-.06],[0,-.22,-.36],.08,.04,f2);
+    [-1,1].forEach(function(s){ball(.03,0xffb020,s*.09,.05,-.155,h,true);spike(h,[s*.11,.11,.02],[s*.17,.38,.06],.07,c);spike(h,[s*.05,-.09,-.38],[s*.05,-.19,-.38],.02,0xe8e0c8);});
+    bone(b,[0,.88,.6],[0,.7,1],.11,.09,c);spike(b,[0,.7,1],[0,.58,1.38],.09,shade(c,.8));
+    quadLegs(rig,b,.2,.76,-.38,.46,.085,c,shade(c,.6));rig.h=1.75;
   }else if(type==='mimic'){
-    box(1.2,.55,.85,c,0,.35,0,b);var lid=grp(0,.62,.42,b);var lm=cyl(.43,.43,1.2,c,0,0,-.42,lid,10);lm.rotation.z=Math.PI/2;lid.rotation.x=.55;parts.lid=lid;
-    for(var k=-2;k<3;k++){cone(.08,.2,0xffffff,k*.22,.7,-.42,b,4);cone(.08,.2,0xffffff,k*.22,-.14,-.82,lid,4).rotation.x=Math.PI;}
-    [-.45,.45].forEach(function(x){box(.1,.58,.88,0xa8843c,x,.35,0,b);});var tn=box(.3,.1,.5,0xff6a8a,0,.58,-.5,b);eyes(lid,.45,-.6,1.2,.25);
+    box(1.2,.55,.85,c,0,.35,0,b);var lid=grp(0,.62,.42,b);var lm=cyl(.43,.43,1.2,c,0,0,-.42,lid,10);lm.rotation.z=Math.PI/2;lid.rotation.x=.55;rig.lid=lid;
+    for(var k=-3;k<4;k++){spike(b,[k*.16,.62,-.4],[k*.165,.84+(k%2)*.05,-.42],.045,0xd8cfae);spike(lid,[k*.16,-.06,-.8],[k*.165,-.3-(k%2)*.05,-.8],.045,0xd8cfae);}
+    [-.45,.45].forEach(function(x){box(.1,.58,.88,0x6a5a34,x,.35,0,b);});bone(b,[0,.6,-.2],[0,.5,-.7],.13,.1,0x7a2a30);bone(b,[0,.5,-.7],[0,.22,-.92],.1,.04,0x7a2a30);
+    [-1,1].forEach(function(s){ball(.055,0xffa020,s*.22,.42,-.8,lid,true);});
+    [-1,1].forEach(function(s){bone(b,[s*.55,.3,-.3],[s*.85,.02,-.55],.08,.03,0x3a2414);bone(b,[s*.55,.3,.3],[s*.85,.02,.5],.08,.03,0x3a2414);});rig.h=1.6;
   }else if(type==='minotaur'){
-    [-1,1].forEach(function(s){box(.34,.8,.4,shade(c,.7),s*.3,.4,0,b);box(.38,.18,.5,0x201410,s*.3,.09,-.05,b);box(.3,.95,.34,c,s*.85,1.35,0,b);ball(.2,c,s*.85,.85,0,b);var h=cone(.13,.7,0xe8dcc0,s*.55,2.85,-.1,b,7);h.rotation.z=-s*1.0;});
-    cyl(.68,.45,1.15,c,0,1.4,0,b,9);box(1,.2,.7,0x4a3222,0,.86,0,b);ball(.46,c,0,2.4,-.1,b);box(.4,.34,.4,shade(c,1.25),0,2.25,-.52,b);ring(.13,.035,0xa8843c,0,2.1,-.74,b);evil(b,2.52,-.52,.18,0xff4030);
-    cyl(.07,.07,1.8,0x5a3a22,1,1.4,-.35,b,7);box(.7,.55,.09,0xc0c8d4,1,2.2,-.35,b);parts.h=3.3;
-  }else if(type==='dragon'){
-    var bb=ball(.75,c,0,.95,.1,b);bb.scale.set(1,1.1,1);ball(.55,0xf6d28a,0,.85,-.32,b).scale.set(.9,1.1,.8);ball(.48,c,0,2,-.25,b);ball(.27,c,0,1.88,-.68,b).scale.set(1.2,.8,1.2);
-    evil(b,2.18,-.69,.2,0xffd030);[-1,1].forEach(function(s){cone(.11,.4,0xf6e2b0,s*.25,2.5,-.15,b,6);var w=grp(s*.6,1.4,.35,b);var m=cone(.55,1.2,shade(c,.7),s*.6,.1,0,w,3);m.rotation.z=-s*1.35;m.scale.z=.12;parts.wings.push(w);box(.35,.3,.55,c,s*.42,.16,-.15,b);ball(.04,0x301008,s*.12,1.94,-.99,b,true);});
-    var tl=cone(.3,1.4,c,0,.55,1.2,b,7);tl.rotation.x=1.85;parts.h=3;
+    t=humanoid(rig,b,{skin:c,cloth:0x3a2818,legs:shade(c,.7),bulk:1.45,hunch:.18});
+    blob(t,.3,shade(c,.75),0,.86,.14,1.5,.9,1);
+    h=grp(0,1.14,-.2,t);blob(h,.28,c,0,.02,0,1.05,1.05,1);bone(h,[0,-.04,-.12],[0,-.22,-.46],.2,.13,shade(c,1.2));blob(h,.135,0x6a4a40,0,-.23,-.47,1.1,.8,.6);
+    [-1,1].forEach(function(s){ball(.04,0xff3020,s*.14,.07,-.24,h,true);ball(.03,0x140806,s*.06,-.22,-.55,h);
+      bone(h,[s*.2,.14,0],[s*.52,.24,-.02],.085,.06,0xc8bc9c);spike(h,[s*.52,.24,-.02],[s*.58,.58,-.14],.06,0xc8bc9c);spike(h,[s*.25,.02,.04],[s*.46,-.06,.1],.07,shade(c,.8));});
+    var nr=ring(.085,.022,0xa8843c,0,-.32,-.52,h);
+    axe(rig.arms[1].hand,1.2,.36,true);g.scale.set(1.12,1.12,1.12);rig.h=2.5;
+  }else if(type==='warlord'){
+    t=humanoid(rig,b,{skin:c,cloth:0x2a2420,chest:0x45464c,legs:0x34343a,sleeve:c,bulk:1.32,hunch:.14});
+    var cape=box(.85,1.35,.06,0x5a1410,0,.12,.36,t);cape.rotation.x=-.16;
+    h=face(t,1.12,-.12,c,0xff3010,{ears:.17,tusks:true});
+    mesh(geo('whelm',function(){return new THREE.SphereGeometry(.27,10,6,0,6.283,0,Math.PI/2.3);}),0x55565c,0,.05,0,h);box(.05,.2,.06,0x55565c,0,.06,-.26,h);
+    [-1,1].forEach(function(s){spike(h,[s*.22,.14,0],[s*.52,.46,-.05],.08,0xc8bc9c);blob(t,.22,0x55565c,s*.56,.82,0,1.15,.75,1.15);spike(t,[s*.6,.9,0],[s*.8,1.2,0],.06,0x9a9a92);spike(t,[s*.66,.86,-.1],[s*.92,1.02,-.16],.05,0x9a9a92);});
+    axe(rig.arms[1].hand,1.15,.34,true);rig.h=2.45;
+  }else{ /* dragon */
+    var sc=c,bel=0x9a7444;
+    bone(b,[0,1,.6],[0,1.2,-.35],.44,.56,sc);blob(b,.56,sc,0,1.2,-.35);blob(b,.45,sc,0,1,.6);blob(b,.45,bel,0,1,-.4,.9,1,1.15);
+    var neck=[[0,1.4,-.62],[0,1.82,-.92],[0,2.26,-.94],[0,2.5,-1.12]];
+    for(var n=0;n<3;n++){bone(b,neck[n],neck[n+1],.3-n*.055,.26-n*.055,sc);blob(b,.26-n*.055,sc,neck[n+1][0],neck[n+1][1],neck[n+1][2]);spike(b,[0,neck[n][1]+.22,neck[n][2]+.14],[0,neck[n][1]+.45,neck[n][2]+.36],.07,0xc8b48a);}
+    h=grp(0,2.54,-1.18,b);blob(h,.23,sc,0,0,0,1,.9,1.1);bone(h,[0,0,-.1],[0,-.06,-.62],.17,.08,sc);bone(h,[0,-.16,-.06],[0,-.3,-.52],.11,.045,bel);
+    [-1,1].forEach(function(s){ball(.042,0xffc020,s*.14,.07,-.18,h,true);ball(.025,0x200804,s*.05,-.01,-.65,h);spike(h,[s*.13,.13,.04],[s*.3,.4,.5],.075,0xc8b48a);
+      for(var q=0;q<3;q++)spike(h,[s*.07,-.09-q*.012,-.3-q*.11],[s*.07,-.21-q*.012,-.3-q*.11],.022,0xe8e0c8);});
+    var tail=[[0,1,.85],[0,.75,1.45],[0,.45,1.95],[0,.34,2.45],[0,.45,2.85]];
+    for(var u=0;u<4;u++){bone(b,tail[u],tail[u+1],.3-u*.068,.24-u*.068,sc);blob(b,.23-u*.065,sc,tail[u+1][0],tail[u+1][1],tail[u+1][2]);}
+    spike(b,tail[4],[0,.75,3.15],.11,0xc8b48a);
+    for(var v=0;v<4;v++)spike(b,[0,1.68-v*.09,-.3+v*.28],[0,1.98-v*.12,-.12+v*.28],.08,0xc8b48a);
+    quadLegs(rig,b,.4,.9,-.45,.65,.16,sc,0x2a1410);
+    [-1,1].forEach(function(s){wing(rig,b,s,shade(c,.62));});rig.h=3.1;
   }
-  if(d.boss)g.scale.set(1.25,1.25,1.25);
-  return parts;
+  if(d.boss)g.scale.multiplyScalar(1.22);
+  return rig;
+}
+
+/* walking, the raised weapon during a wind-up, and the blow that follows */
+function animateMob(e,dt){
+  var m=e.md,b=m.b,moved=Math.hypot(e.x-e.px,e.z-e.pz)||0;e.px=e.x;e.pz=e.z;
+  e.step=(e.step||0)+moved*(e.t==='wolf'?2.6:3.1);
+  e.amp=(e.amp||0)+((moved>dt*.4?1:0)-(e.amp||0))*Math.min(1,dt*9);
+  e.strike=Math.max(0,(e.strike||0)-dt);
+  var wind=e.wind>0?clamp(1-e.wind/.6,0,1):0,hit=e.strike/.25;
+  m.legs.forEach(function(l){l.hip.rotation.x=Math.sin(e.step+l.ph)*.55*e.amp;l.knee.rotation.x=-Math.max(0,Math.cos(e.step+l.ph))*.75*e.amp;});
+  m.arms.forEach(function(a,i){
+    var x=a.rest+Math.sin(e.step+(i?0:Math.PI))*.3*e.amp,el=a.bend;
+    if(i===1||m.caster){
+      var top=m.caster?1.5:2.7;
+      if(wind){x=a.rest+(top-a.rest)*wind;el=a.bend+(m.caster?-.6:.3)*wind;}
+      else if(hit){x=m.caster?a.rest+(1.5-a.rest)*hit:a.rest+(1.3-a.rest)*hit;el=a.bend*(1-hit*.8);}
+    }
+    a.sh.rotation.x=x;a.el.rotation.x=el;
+  });
+  b.position.y=Math.abs(Math.cos(e.step))*.05*e.amp+Math.sin(e.ph*2)*.012;
+  if(e.t==='mimic'&&e.aggro&&!(e.stun>0))b.position.y+=Math.abs(Math.sin(e.ph*6))*.3;
+  /* beasts draw back and then lunge; people lean into the blow */
+  b.position.z=(m.arms.length?.0:wind*.25)-hit*(m.arms.length?.18:.55);
+  b.rotation.x=m.arms.length?wind*.08-hit*.18:wind*.1-hit*.1;
+  b.rotation.z=e.stun>0?.18:0;
+  b.scale.setScalar(e.hit>0?1.06:1);
+  m.wings.forEach(function(w,k){w.rotation.z=(k?1:-1)*(Math.sin(e.ph*(wind?9:2.5))*.25+wind*.3);});
+  if(m.lid)m.lid.rotation.x=e.aggro?.6+Math.sin(e.ph*11)*.45:0;
 }
 
 function chestModel(){

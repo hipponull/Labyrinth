@@ -110,6 +110,7 @@ function updateMobs(dt){
       if(e.wind>0){
         e.wind-=dt;
         if(e.wind<=0){
+          e.strike=.25;
           e.cool=d.boss?1.3:1.7;
           if(shooter&&dist>reach)mobShoot(e);else if(dist<reach+.45)hurtHero(d.dmg,d.n);
         }
@@ -133,15 +134,8 @@ function updateMobs(dt){
     }
     e.bar.scale.setScalar(SAVE.opt.view==='first'?clamp(dist/8,.3,1):1);
     /* animation */
-    var g=m.g,b=m.b;g.position.set(e.x,0,e.z);g.rotation.y+=angDiff(e.yaw,g.rotation.y)*Math.min(1,dt*9);
-    var hop=(e.t==='slime'||e.t==='ooze'||e.t==='mimic')&&e.aggro&&!(e.stun>0)?Math.abs(Math.sin(e.ph*6))*.45:0;
-    var float_=(e.t==='bat'||e.t==='wraith')?Math.sin(e.ph*3)*.18+.1:0;
-    b.position.y=hop+float_;
-    var sq=e.wind>0?1+Math.sin((.6-e.wind)*5)*.22:1+Math.sin(e.ph*4)*.03;
-    b.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));if(e.hit>0)b.scale.multiplyScalar(1.12);
-    b.rotation.z=e.stun>0?.25:e.wind>0?Math.sin(e.ph*40)*.09:0;
-    m.wings.forEach(function(w,k){w.rotation.z=(k?1:-1)*Math.sin(e.ph*(e.t==='bat'?16:6))*.45;});
-    if(m.lid)m.lid.rotation.x=e.aggro?.6+Math.sin(e.ph*11)*.45:0;
+    var g=m.g;g.position.set(e.x,0,e.z);g.rotation.y+=angDiff(e.yaw,g.rotation.y)*Math.min(1,dt*9);
+    animateMob(e,dt);
     if(e.stun>0&&Math.random()<dt*3)floatText(e.x,m.h,e.z,e.sleeping?'z':'❄',e.sleeping?'#d8c8ff':'#bfe8ff');
   });
   mood.fight=fight;
@@ -149,7 +143,7 @@ function updateMobs(dt){
 function mobShoot(e){
   var a=Math.atan2(-(P.x-e.x),-(P.z-e.z)),spread=e.d.boss?[-.28,0,.28]:[0];
   spread.forEach(function(s){
-    var col=e.t==='dragon'?0xff8a2a:0x9ae8ff,g=new THREE.Group();ball(.24,col,0,0,0,g,true);glow(col,1.3,0,0,0,g);g.position.set(e.x,1.2,e.z);world.add(g);
+    var col=e.t==='dragon'?0xff8a2a:0xb060ff,g=new THREE.Group();ball(.24,col,0,0,0,g,true);glow(col,1.3,0,0,0,g);g.position.set(e.x,1.2,e.z);world.add(g);
     shots.push({g:g,x:e.x,z:e.z,vx:-Math.sin(a+s)*9,vz:-Math.cos(a+s)*9,life:1.6,dmg:e.d.dmg,mine:false,from:e.d.n});
   });
 }

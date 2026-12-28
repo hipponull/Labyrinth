@@ -236,7 +236,7 @@ var acts={
   sellmenu:function(){panelSell();},
   backtalk:function(){panelTalk(tavern,'Anything else?');},
   say:function(b){panelTalk(tavern,pick(TAVERNS[tavern][b.dataset.v]));},
-  below:function(){var next=Math.ceil(H.floor/3)*3,boss=MOBS[['minotaur','ooze','dragon'][(next/3-1)%3]].n;
+  below:function(){var next=Math.ceil(H.floor/3)*3,boss=MOBS[['minotaur','warlord','dragon'][(next/3-1)%3]].n;
     panelTalk(tavern,'You\'re on floor '+H.floor+', the '+THEMES[(H.floor-1)%THEMES.length].n+'. '+(next===H.floor?boss+' holds the key this time. Keep moving and watch for the wind-up.':'They say '+boss+' waits on floor '+next+'.'));},
   stew:function(){if(H.coins<8){panelTalk(tavern,'No coin, no stew.');return;}H.coins-=8;P.hp=maxHp();SFX.heal();save();updateHud();panelTalk(tavern,'Get that down you. You look better already.');},
   sell:function(b){var i=+b.dataset.v;if(moveItem(H.bag,null,i)){H.coins+=price(i,tavern);SFX.coin();redraw(panelSell);}},

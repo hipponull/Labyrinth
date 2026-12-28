@@ -99,8 +99,8 @@ function genMaze(floor,seed){
   for(var i=mix.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)),t=mix[i];mix[i]=mix[j];mix[j]=t;}
   var chests=[],mobs=[],want=3+Math.min(4,Math.floor(floor/2)),ch;
   while(chests.length<want&&(ch=take(dead)||take(mix))){var trap=floor>1&&rnd()<.18;if(trap)mobs.push({t:'mimic',x:ch[0],y:ch[1]});else chests.push({x:ch[0],y:ch[1]});}
-  if(boss){var bc=take(cells);mobs.unshift({t:['minotaur','ooze','dragon'][(floor/3-1)%3],x:bc[0],y:bc[1]});}
-  var kinds=['slime','fungus','bat','goblin','wraith','imp'].slice(0,Math.min(6,2+floor));
+  if(boss){var bc=take(cells);mobs.unshift({t:['minotaur','warlord','dragon'][(floor/3-1)%3],x:bc[0],y:bc[1]});}
+  var kinds=['orc','brute','wolf','goblin','skeleton','sorcerer'].slice(0,Math.min(6,2+floor));
   var count=Math.min(20,4+Math.round(floor*1.3)),m;
   for(var q=0;q<count&&(m=take(mix));q++)mobs.push({t:kinds[Math.floor(rnd()*kinds.length)],x:m[0],y:m[1]});
   return {g:g,W:W,exit:exit,keyCell:key,boss:boss,chests:chests,mobs:mobs,rnd:rnd};
@@ -242,7 +242,7 @@ function buildMaze(){
     var d=MOBS[s.t],md=mobModel(s.t),scale=1+.17*(H.floor-1);
     md.g.position.set(mid(s.x),0,mid(s.y));world.add(md.g);
     var bar=glowBar();bar.position.y=md.h+.35;md.g.add(bar);
-    var e={i:i,t:s.t,d:d,md:md,x:mid(s.x),z:mid(s.y),hx:mid(s.x),hz:mid(s.y),hp:d.hp*scale,max:d.hp*scale,bar:bar,cool:1,wind:0,stun:0,hit:0,aggro:false,yaw:Math.random()*6.28,ph:Math.random()*6,r:d.boss?1.1:.7};
+    var e={i:i,t:s.t,d:d,md:md,x:mid(s.x),z:mid(s.y),hx:mid(s.x),hz:mid(s.y),hp:d.hp*scale,max:d.hp*scale,px:mid(s.x),pz:mid(s.y),bar:bar,cool:1,wind:0,stun:0,hit:0,aggro:false,yaw:Math.random()*6.28,ph:Math.random()*6,r:d.boss?1.1:.7};
     ents.push(e);if(d.boss)L.boss=e;
   });
   /* stairs back up to town */
