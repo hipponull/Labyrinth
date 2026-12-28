@@ -168,7 +168,7 @@ body.mini #toast{top:calc(env(safe-area-inset-top) + 64px);font-size:14px;paddin
 'use strict';
 if(!window.THREE){document.getElementById('loading').textContent='The 3D engine could not load. Reload the page.';return;}
 /* ---------- data ---------- */
-var VERSION='2026.12.29-b';
+var VERSION='2026.12.29-c';
 var SKEY='labyrinth-save-v1';
 var T=4, WH=3.2;                       /* maze tile size, wall height */
 
@@ -1101,7 +1101,18 @@ function panelTitle(){
   openPanel('title','<h1>The Labyrinth</h1><p>Delve below Hollowford, haul up treasure and make your name.</p>'+list+
     '<div class="actions center">'+btn('new',SAVE.heroes.length?'+ New hero':'Make your hero','go')+'</div>'+
     '<div class="actions center">'+(SAVE.heroes.length?btn('export','💾 Save to file'):'')+btn('import','📂 Load from file')+btn('update','🔄 Check for updates')+btn('mute',SAVE.opt.music?'🎵 Music on':'🔇 Music off')+'</div>'+
-    '<p class="ver">Version '+VERSION+'</p>');
+    '<p class="ver">Version '+VERSION+'</p><p class="ver" id="offl">'+offlineNote+'</p>');
+  checkOffline();
+}
+/* say plainly whether the game is saved on this device, and put it back if it has been cleared */
+var offlineNote='';
+function checkOffline(){
+  if(!('serviceWorker' in navigator)||!window.caches||location.protocol.indexOf('http')!==0)return;
+  function say(t){offlineNote=t;var el=$('#offl');if(el)el.textContent=t;}
+  if(!offlineNote)say('Saving for offline play...');
+  navigator.serviceWorker.ready.then(function(){return caches.open('labyrinth-'+VERSION);}).then(function(c){
+    return Promise.all(['./','index.html'].map(function(f){return c.match(f).then(function(m){return m||c.add(f);});}));
+  }).then(function(){say('✓ Ready to play offline');}).catch(function(){say('Not saved for offline yet. Open once with a connection.');});
 }
 var NAMES=['Aldric','Bryn','Corin','Dara','Edda','Fenn','Garrick','Hale','Isolde','Joren','Kestrel','Lyra','Morrow','Nessa','Orin','Perrin','Rook','Sable','Thorne','Wren'];
 var SUR=['Ashford','Blackwood','Copperhand','Duskwalker','Emberly','Flint','Greymoor','Hollow','Ironfoot','Marsh','Stormborn','Vale'];
