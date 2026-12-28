@@ -52,12 +52,12 @@ function rollItem(rarity){var l=[];ITEMS.forEach(function(t,i){if(t[4]===rarity)
 function rarityFor(floor){var r=Math.random(),deep=Math.min(.2,floor*.015);return r<.06+deep*.6?2:r<.34+deep?1:0;}
 
 var THEMES=[
- {n:'Hedge Maze',wall:0x2f6e40,wall2:0x3a7a48,top:0x5c9a50,floor:0xb09a68,floor2:0xa48e5e,sky:0x8ab8d8,fog:0xa8c4bc,far:52,light:.85,glow:0xffd880,deco:'flower',root:50,mode:[0,2,3,7,9]},
- {n:'Crystal Caverns',wall:0x3f3660,wall2:0x4c4274,top:0x6e5c9c,floor:0x3a3456,floor2:0x332e4c,sky:0x100a22,fog:0x1c1436,far:40,light:.62,glow:0x7ae8ff,deco:'crystal',root:45,mode:[0,3,5,7,10]},
- {n:'Sunken Crypt',wall:0x5a6468,wall2:0x687276,top:0x7a8a78,floor:0x4a4e52,floor2:0x42464a,sky:0x0a1014,fog:0x1a262a,far:40,light:.7,glow:0xa0ffc0,deco:'bones',root:43,mode:[0,2,3,7,8]},
- {n:'Mushroom Grotto',wall:0x5a4636,wall2:0x6a5442,top:0x6e8a46,floor:0x44603f,floor2:0x3c5638,sky:0x0c201c,fog:0x17322c,far:38,light:.66,glow:0x8affb0,deco:'shroom',root:48,mode:[0,2,3,7,9]},
- {n:'Moonlit Library',wall:0x4c3128,wall2:0x5c3c30,top:0x9a7a40,floor:0x2e385a,floor2:0x283250,sky:0x0a102c,fog:0x141c40,far:42,light:.66,glow:0xffd870,deco:'books',root:43,mode:[0,2,3,5,7,10]},
- {n:'Ember Depths',wall:0x6a3428,wall2:0x7a3e30,top:0xa8602e,floor:0x4a3438,floor2:0x402e32,sky:0x1e0a08,fog:0x3a160e,far:42,light:.72,glow:0xff9a3a,deco:'lava',root:41,mode:[0,1,4,5,7,8]}
+ {n:'Hedge Maze',wall:0x4a5a3c,wall2:0x56604a,top:0x343c28,floor:0x6a5c42,floor2:0x5e523c,sky:0x141c24,fog:0x222c2e,far:34,light:0.55,glow:0xffa850,deco:'flower',root:50,mode:[0,2,3,7,9]},
+ {n:'Crystal Caverns',wall:0x4a4660,wall2:0x565270,top:0x34304a,floor:0x3a3850,floor2:0x34324a,sky:0x8060e,fog:0x100e1c,far:32,light:0.45,glow:0x6ac0e0,deco:'crystal',root:45,mode:[0,3,5,7,10]},
+ {n:'Sunken Crypt',wall:0x6a6c66,wall2:0x76786e,top:0x3e443a,floor:0x55564e,floor2:0x4c4d46,sky:0x5080a,fog:0x10161a,far:32,light:0.46,glow:0xa0d890,deco:'bones',root:43,mode:[0,2,3,7,8]},
+ {n:'Mushroom Grotto',wall:0x685444,wall2:0x74604c,top:0x3a4428,floor:0x46503a,floor2:0x3e4834,sky:0x70e0a,fog:0x101c14,far:31,light:0.45,glow:0x80d890,deco:'shroom',root:48,mode:[0,2,3,7,9]},
+ {n:'Moonlit Library',wall:0x5c4438,wall2:0x684e40,top:0x382a20,floor:0x3c3a44,floor2:0x34323c,sky:0x6070f,fog:0x10121f,far:33,light:0.45,glow:0xe0a850,deco:'books',root:43,mode:[0,2,3,5,7,10]},
+ {n:'Ember Depths',wall:0x6c4438,wall2:0x7a4c3e,top:0x3e241c,floor:0x4c3a36,floor2:0x42322f,sky:0xe0504,fog:0x220e08,far:33,light:0.48,glow:0xf07820,deco:'lava',root:41,mode:[0,1,4,5,7,8]}
 ];
 var PLACES={
  town:{n:'Hollowford',root:50,mode:[0,2,4,7,9],spb:.34},
@@ -78,16 +78,16 @@ var TAVERNS={
 
 /* hp/dmg are floor-1 values */
 var MOBS={
- slime:{n:'Cave Slime',hp:40,dmg:8,spd:2.6,xp:10,coin:4,col:0x5ac08a},
- fungus:{n:'Fungus Brute',hp:60,dmg:10,spd:2.1,xp:14,coin:5,col:0x9a4a44},
- bat:{n:'Giant Bat',hp:30,dmg:6,spd:4.4,xp:11,coin:4,col:0x5a4878},
- goblin:{n:'Goblin',hp:50,dmg:9,spd:3.8,xp:15,coin:9,col:0x78a038},
- wraith:{n:'Wraith',hp:45,dmg:9,spd:3,xp:15,coin:6,col:0x8a9ab8},
- imp:{n:'Fire Imp',hp:55,dmg:8,spd:2.4,xp:18,coin:8,col:0xc0442a,shoot:true},
- mimic:{n:'Mimic',hp:90,dmg:13,spd:3.2,xp:30,coin:30,col:0x8a5a2a},
- minotaur:{n:'The Minotaur',hp:280,dmg:15,spd:3.4,xp:90,coin:80,col:0x7a4a30,boss:true},
- ooze:{n:'Ooze Lord',hp:300,dmg:16,spd:2.6,xp:100,coin:90,col:0x8a58c0,boss:true},
- dragon:{n:'Young Dragon',hp:340,dmg:14,spd:2.8,xp:130,coin:130,col:0xa83a2a,boss:true,shoot:true}
+ slime:{n:'Cave Slime',hp:40,dmg:8,spd:2.6,xp:10,coin:4,col:0x46784a},
+ fungus:{n:'Fungus Brute',hp:60,dmg:10,spd:2.1,xp:14,coin:5,col:0x6a3a34},
+ bat:{n:'Giant Bat',hp:30,dmg:6,spd:4.4,xp:11,coin:4,col:0x3a2e48},
+ goblin:{n:'Goblin',hp:50,dmg:9,spd:3.8,xp:15,coin:9,col:0x566428},
+ wraith:{n:'Wraith',hp:45,dmg:9,spd:3,xp:15,coin:6,col:0x687284},
+ imp:{n:'Fire Imp',hp:55,dmg:8,spd:2.4,xp:18,coin:8,col:0x8a2c1c,shoot:true},
+ mimic:{n:'Mimic',hp:90,dmg:13,spd:3.2,xp:30,coin:30,col:0x5a3a1c},
+ minotaur:{n:'The Minotaur',hp:280,dmg:15,spd:3.4,xp:90,coin:80,col:0x52321f,boss:true},
+ ooze:{n:'Ooze Lord',hp:300,dmg:16,spd:2.6,xp:100,coin:90,col:0x4e3866,boss:true},
+ dragon:{n:'Young Dragon',hp:340,dmg:14,spd:2.8,xp:130,coin:130,col:0x70221c,boss:true,shoot:true}
 };
 
 function clamp(v,a,b){return v<a?a:v>b?b:v;}

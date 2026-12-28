@@ -25,7 +25,7 @@ function panelTitle(){
       btn('del','🗑','chip','data-id="'+h.id+'" aria-label="Delete '+esc(h.name)+'"')+btn('play','Play','go sm','data-id="'+h.id+'"')+'</div>';}).join('');
   openPanel('title','<h1>The Labyrinth</h1><p>Delve below Hollowford, haul up treasure and make your name.</p>'+list+
     '<div class="actions center">'+btn('new',SAVE.heroes.length?'+ New hero':'Make your hero','go')+'</div>'+
-    '<div class="actions center">'+(SAVE.heroes.length?btn('export','💾 Save to file'):'')+btn('import','📂 Load from file')+btn('update','🔄 Check for updates')+'</div>'+
+    '<div class="actions center">'+(SAVE.heroes.length?btn('export','💾 Save to file'):'')+btn('import','📂 Load from file')+btn('update','🔄 Check for updates')+btn('mute',SAVE.opt.music?'🎵 Music on':'🔇 Music off')+'</div>'+
     '<p class="ver">Version '+VERSION+'</p>');
 }
 var NAMES=['Aldric','Bryn','Corin','Dara','Edda','Fenn','Garrick','Hale','Isolde','Joren','Kestrel','Lyra','Morrow','Nessa','Orin','Perrin','Rook','Sable','Thorne','Wren'];
@@ -39,16 +39,16 @@ function panelCreate(){
     '<div class="namerow"><input id="nm" maxlength="18" autocomplete="off" aria-label="Hero name" value="'+esc(draft.name)+'">'+btn('rname','🎲 Name')+btn('rand','Surprise me')+'</div>'+
     '<h3>Race</h3><div class="chips">'+RACES.map(function(r){return btn('race',r.e+' '+r.n,'chip','data-v="'+r.id+'" aria-pressed="'+(r.id===draft.race)+'"');}).join('')+'</div><p class="note">'+R.perk+'</p>'+
     '<h3>Class</h3><div class="chips">'+CLASSES.map(function(c){return btn('cls',c.e+' '+c.n,'chip','data-v="'+c.id+'" aria-pressed="'+(c.id===draft.cls)+'"');}).join('')+'</div><p class="note">'+C.d+'. Special: '+C.spe+' '+C.sp+', '+C.spd2.toLowerCase()+'.</p>'+
-    '<h3>Colour</h3><div class="chips">'+COLORS.map(function(c,i){return btn('color','','sw','data-v="'+c+'" aria-label="Colour '+(i+1)+'" aria-pressed="'+(c===draft.color)+'" style="background:#'+('000000'+c.toString(16)).slice(-6)+'"');}).join('')+'</div>'+
+    '<h3>Colour</h3><div class="chips">'+COLORS.map(function(c,i){return btn('color','','sw','data-v="'+c+'" aria-label="Colour '+(i+1)+'" aria-pressed="'+(c===draft.color)+'" style="background:#'+('000000'+mute(c).toString(16)).slice(-6)+'"');}).join('')+'</div>'+
     '<div class="actions center">'+btn('create','Start adventure','go')+'</div>');
   if(was)card.scrollTop=keep;
   showPreview();
 }
 function showPreview(){
   if(!preview){preview={scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(40,1,.1,50),m:null,a:0};
-    preview.scene.background=new THREE.Color(0x2a1a4a);preview.scene.add(new THREE.HemisphereLight(0xffffff,0x554477,.95));var d=new THREE.DirectionalLight(0xfff0dd,.55);d.position.set(-3,5,-4);preview.scene.add(d);
-    cyl(1,1.15,.3,0x8a74c8,0,-.16,0,preview.scene,18);glow(0xb08aff,5,0,1,1.5,preview.scene,.5);
-    for(var i=0;i<40;i++)ball(.025,0xffe27a,(Math.random()-.5)*9,Math.random()*5-1,1+Math.random()*3,preview.scene,true);}
+    preview.scene.background=new THREE.Color(0x14100c);preview.scene.add(new THREE.HemisphereLight(0xd8d0c8,0x3a2a1c,.9));var d=new THREE.DirectionalLight(0xfff0dd,.55);d.position.set(-3,5,-4);preview.scene.add(d);
+    cyl(1,1.15,.3,0x55504a,0,-.16,0,preview.scene,18);glow(0xff9a40,5,0,1,1.5,preview.scene,.4);
+    for(var i=0;i<40;i++)ball(.025,0xc86a20,(Math.random()-.5)*9,Math.random()*5-1,1+Math.random()*3,preview.scene,true);}
   if(preview.m)preview.scene.remove(preview.m.g);
   preview.m=heroModel(draft);preview.scene.add(preview.m.g);framePreview();
 }
@@ -139,7 +139,7 @@ function panelRelic(i){
   SFX.chest();openPanel('relic','<p class="kicker">A legend recovered</p><div class="animal">'+RELICS[i][0]+'</div><p class="big">'+RELICS[i][1]+'</p><p class="ver">It is recorded in your journal.</p><div class="actions center">'+btn('resume','Onward','go')+'</div>');
 }
 function panelNap(from){
-  openPanel('nap','<div class="animal">😴</div><p class="big">You were knocked out</p><p class="mid2">'+esc(from||'Something')+' got the better of you. You keep your gold and loot, and wake at the start of this floor.</p><div class="actions center">'+btn('wake','Wake up','go')+'</div>');
+  openPanel('nap','<div class="animal">💀</div><p class="big">You were knocked out</p><p class="mid2">'+esc(from||'Something')+' got the better of you. You keep your gold and loot, and wake at the start of this floor.</p><div class="actions center">'+btn('wake','Wake up','go')+'</div>');
 }
 function panelCleared(bonus){
   openPanel('cleared','<div class="animal">🏆</div><p class="big"></p><p class="mid2"></p><div class="actions center">'+btn('totown','Back to town','go')+btn('next','Go deeper','go')+'</div>');
@@ -184,6 +184,10 @@ function panelImport(){
     '<div class="actions">'+btn('title','Cancel','link')+btn('doimport','Load','go')+'</div>');
 }
 
+/* one tap silences the music; the next brings back the level you had */
+function toggleMusic(){var o=SAVE.opt;if(o.music){o.mprev=o.music;o.music=0;}else o.music=o.mprev||2;audio();applyVolumes();save();showMute();}
+function showMute(){var b=$('#bMute'),off=!SAVE.opt.music;b.textContent=off?'🔇':'🎵';b.setAttribute('aria-pressed',off);b.setAttribute('aria-label',off?'Unmute music':'Mute music');}
+
 /* ---------- panel buttons ---------- */
 var acts={
   play:function(b){var h=SAVE.heroes.filter(function(x){return x.id===b.dataset.id;})[0];if(h)startHero(h);},
@@ -204,6 +208,7 @@ var acts={
   resume:function(){P.inv=Math.max(P.inv,1);closePanel();},
   menu:function(){panelMenu();},
   view:function(b){setView(b.dataset.v);panelMenu();},
+  mute:function(b){toggleMusic();b.textContent=SAVE.opt.music?'🎵 Music on':'🔇 Music off';},
   music:function(b){SAVE.opt.music=+b.dataset.v;audio();applyVolumes();save();panelMenu();},
   sfx:function(){SAVE.opt.sfx=!SAVE.opt.sfx;audio();applyVolumes();save();SFX.coin();panelMenu();},
   book:function(){panelBook();},

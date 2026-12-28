@@ -3,10 +3,10 @@
    L.triggers fire when you walk into them, L.spots show an action button when you're near. */
 function blankGrid(W){var g=[],x,y;for(y=0;y<W;y++){g.push([]);for(x=0;x<W;x++)g[y].push(x===0||y===0||x===W-1||y===W-1?1:0);}return g;}
 function placeBase(type,W,sky,fog,far,light,floorColor,floor2){
-  clearWorld();mood.th=PLACES[type];mood.fight=false;
+  clearWorld();mood.th=PLACES[type];lamp.intensity=.6;mood.fight=false;
   scene.background.setHex(sky);scene.fog.color.setHex(fog);scene.fog.near=18;scene.fog.far=far;hemi.intensity=light;sun.intensity=light*.4;
   L={type:type,g:blankGrid(W),W:W,theme:{n:PLACES[type].n},chests:[],blocks:[],triggers:[],spots:[],drops:[],seen:new Array(W*W).fill(1),done:false,armed:false};
-  var fm=new THREE.MeshLambertMaterial({map:floorTexture({floor:floorColor,floor2:floor2},W),color:0xd0d0d0}),fl=new THREE.Mesh(new THREE.PlaneGeometry(W*T,W*T),fm);
+  var fm=new THREE.MeshPhongMaterial({map:floorTexture({floor:floorColor,floor2:floor2},W),color:0xffffff,shininess:6,specular:0x151515}),fl=new THREE.Mesh(new THREE.PlaneGeometry(W*T,W*T),fm);
   fl.rotation.x=-Math.PI/2;fl.position.set(W*T/2,0,W*T/2);fl.userData.own=1;world.add(fl);
 }
 function block2(x,z,r){L.blocks.push({x:x,z:z,r:r});}
@@ -19,7 +19,7 @@ function label(text,x,y,z){var s=textSprite(text);s.position.set(x,y,z);world.ad
 function house(x0,y0,wallCol,roofCol,name){
   for(var y=y0;y<y0+3;y++)for(var x=x0;x<x0+3;x++)L.g[y][x]=1;
   var cx=(x0+1.5)*T,cz=(y0+1.5)*T,w=3*T-.4,front=cz+w/2;
-  box(w,3.6,w,wallCol,cx,1.8,cz,world);
+  texBox(w,3.6,w,wallCol,cx,1.8,cz,world,plankTex());
   var roof=cone(w*.74,3,roofCol,cx,5.1,cz,world,4);roof.rotation.y=Math.PI/4;
   box(.9,2.2,.9,0x6a5a52,cx+w*.28,5.4,cz-1,world);
   [-w/2+.15,-1.7,1.7,w/2-.15].forEach(function(o){box(.3,3.6,.12,0x4a3222,cx+o,1.8,front+.02,world);});
@@ -28,15 +28,15 @@ function house(x0,y0,wallCol,roofCol,name){
   [-3.6,3.6].forEach(function(o){box(1.5,1.3,.14,0xffd070,cx+o,1.9,front+.05,world,true);box(.1,1.3,.16,0x4a3222,cx+o,1.9,front+.08,world);box(1.5,.1,.16,0x4a3222,cx+o,1.9,front+.08,world);glow(0xffb040,2.6,cx+o,1.9,front+.3,world,.45);});
   label(name,cx,4.2,front+.6);
 }
-function tree(x,y){var cx=mid(x),cz=mid(y);cyl(.3,.45,2,0x5a3a22,cx,1,cz,world,7);cone(1.7,2.6,0x2f6e40,cx,3,cz,world,8);cone(1.25,2,0x3a7e48,cx,4.3,cz,world,8);block2(cx,cz,.9);}
+function tree(x,y){var cx=mid(x),cz=mid(y);cyl(.3,.45,2,0x5a3a22,cx,1,cz,world,7);cone(1.7,2.6,0x1e3a26,cx,3,cz,world,8);cone(1.25,2,0x264830,cx,4.3,cz,world,8);block2(cx,cz,.9);}
 
 function buildTown(from){
-  var W=15;placeBase('town',W,0x7aa8d0,0xc8b8a8,90,.85,0x8a8478,0x7e786c);
+  var W=15;placeBase('town',W,0x1c2438,0x262c3c,62,.62,0x57524a,0x4c4841);
   var i,x,y;
-  for(y=0;y<W;y++)for(x=0;x<W;x++)if(L.g[y][x]){var h=2.6+((x+y)%2)*.35;box(T,h,T,0x6e6a66,mid(x),h/2,mid(y),world);}
-  house(2,2,0xc8a878,0x8a3a2a,'The Rusty Tankard');
-  house(10,2,0x8a8090,0x2e2a48,'The Black Drake');
-  house(2,8,0xc0b090,0x3a6a4a,'Your home');
+  for(y=0;y<W;y++)for(x=0;x<W;x++)if(L.g[y][x]){var h=2.6+((x+y)%2)*.35;texBox(T,h,T,0x6a665e,mid(x),h/2,mid(y),world,stoneTex());}
+  house(2,2,0x8a7456,0x4a241a,'The Rusty Tankard');
+  house(10,2,0x5c5662,0x1c1a26,'The Black Drake');
+  house(2,8,0x827660,0x263c2c,'Your home');
   /* the gate down into the labyrinth */
   var gx=mid(7),gz=mid(1);
   box(1.4,5,1.6,0x55505e,gx-2.6,2.5,gz,world);box(1.4,5,1.6,0x55505e,gx+2.6,2.5,gz,world);box(6.6,1.3,1.8,0x44404e,gx,5.4,gz,world);
@@ -60,7 +60,7 @@ function buildTown(from){
 
 function room(type,sky,wallCol,floorColor,floor2){
   var W=7;placeBase(type,W,sky,sky,70,.8,floorColor,floor2);
-  for(var y=0;y<W;y++)for(var x=0;x<W;x++)if(L.g[y][x]){var south=y===W-1,h=south?.8:WH+.6;box(T,h,T,(x+y)%2?wallCol:shade(wallCol,.9),mid(x),h/2,mid(y),world);if(!south)box(T,.3,T,0x3a2618,mid(x),h+.15,mid(y),world);}
+  for(var y=0;y<W;y++)for(var x=0;x<W;x++)if(L.g[y][x]){var south=y===W-1,h=south?.8:WH+.6;texBox(T,h,T,(x+y)%2?wallCol:shade(wallCol,.9),mid(x),h/2,mid(y),world,sky===0x120e1c?stoneTex():plankTex());if(!south)box(T,.3,T,0x3a2618,mid(x),h+.15,mid(y),world);}
   /* way out */
   var dx=mid(3),dz=(W-1)*T;
   box(3,.06,1.6,0x8a3a2a,dx,.04,dz-.9,world);label('Way out',dx,2,dz+.2).scale.set(3.6,.7,1);

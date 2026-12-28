@@ -25,13 +25,14 @@ $('#pot').addEventListener('click',function(){if(!paused){audio();drink();}});
 $('#bUse').addEventListener('click',function(){if(!paused&&L.spot){audio();L.spot.fn();}});
 $('#bBag').addEventListener('click',function(){if(!paused){audio();panelBag();}});
 $('#bMenu').addEventListener('click',function(){if(!paused){audio();save();panelMenu();}});
+$('#bMute').addEventListener('click',function(){toggleMusic();});
 $('#bView').addEventListener('click',function(){if(!paused)setView(SAVE.opt.view==='first'?'third':'first');});
 $('#map').addEventListener('click',function(){$('#map').classList.toggle('big');});
 function setView(v){SAVE.opt.view=v;save();if(v==='first')P.yaw=P.face;else P.face=P.yaw;toast(v==='first'?'Seeing through your eyes':'Watching your hero');}
 window.addEventListener('keydown',function(e){
   if(paused){if(e.code==='Escape'&&H&&L&&/menu|shop|book|wardrobe|relic|talk|sell|bag|stash/.test(panelKind))closePanel();return;}
   keys[e.code]=true;if(/Space|Arrow/.test(e.code))e.preventDefault();if(e.repeat)return;audio();
-  if(e.code==='KeyE')special();else if(e.code==='KeyQ')drink();else if(e.code==='KeyV')$('#bView').click();else if(e.code==='KeyM')$('#map').click();else if(e.code==='KeyF')$('#bUse').click();else if(e.code==='KeyI')$('#bBag').click();else if(e.code==='Escape')$('#bMenu').click();
+  if(e.code==='KeyE')special();else if(e.code==='KeyQ')drink();else if(e.code==='KeyN')toggleMusic();else if(e.code==='KeyV')$('#bView').click();else if(e.code==='KeyM')$('#map').click();else if(e.code==='KeyF')$('#bUse').click();else if(e.code==='KeyI')$('#bBag').click();else if(e.code==='Escape')$('#bMenu').click();
 });
 window.addEventListener('keyup',function(e){keys[e.code]=false;});
 window.addEventListener('blur',releaseInput);
@@ -182,7 +183,8 @@ function updateCamera(dt,t){
     var indoors=L.type!=='maze'&&L.type!=='town',back=indoors?5:L.type==='town'?6.5:3,hi=indoors?10:L.type==='town'?10:9.4;
     camera.position.set(P.x-fx*back,hi,P.z-fz*back);camera.lookAt(P.x+fx*1.4,.8,P.z+fz*1.4);
   }
-  lamp.position.set(P.x,3.2,P.z);if(L.type==='town')lamp.intensity=.15;
+  lamp.position.set(P.x,3.2,P.z);
+  lamp.intensity=(L.type==='maze'?1.05:L.type==='town'?.5:.6)*(1+Math.sin(t*11)*.04+Math.sin(t*23.7)*.03); /* torch flicker */
   if(vm){
     vm.visible=first&&L.type==='maze';var w=vm.userData.w;
     w.position.set(.42-(melee?sw*.45:0),-.55+(moving?Math.sin(P.walk)*.02:0)+(melee?sw*.1:0),-1.05-(melee?0:sw*.18));
@@ -197,7 +199,7 @@ function drawMap(){
   var W=L.W,px=tileOf(P.x),pz=tileOf(P.z),rad=3+(byId(RACES,H.race).sight||0);
   for(var y=Math.max(0,pz-rad);y<=Math.min(W-1,pz+rad);y++)for(var x=Math.max(0,px-rad);x<=Math.min(W-1,px+rad);x++)L.seen[y*W+x]=1;
   var s=mapC.width/W;mapX.clearRect(0,0,mapC.width,mapC.height);
-  for(y=0;y<W;y++)for(x=0;x<W;x++){if(!L.seen[y*W+x])continue;mapX.fillStyle=L.g[y][x]?'#6a5a9a':'#f2e8d0';mapX.fillRect(x*s,y*s,s+.6,s+.6);}
+  for(y=0;y<W;y++)for(x=0;x<W;x++){if(!L.seen[y*W+x])continue;mapX.fillStyle=L.g[y][x]?'#3a2e20':'#a8966e';mapX.fillRect(x*s,y*s,s+.6,s+.6);}
   function dot(wx,wz,c,r){if(!L.seen[tileOf(wz)*W+tileOf(wx)])return;mapX.fillStyle=c;mapX.beginPath();mapX.arc(wx/T*s,wz/T*s,r*s,0,7);mapX.fill();}
   L.chests.forEach(function(c){if(!c.open)dot(c.x,c.z,'#d88a20',.55);});
   if(L.stairs)dot(L.stairs.x,L.stairs.z,'#d8a040',.8);if(L.portal)dot(L.portal.x,L.portal.z,L.key?'#10c0b0':'#777',.9);
@@ -244,7 +246,7 @@ function step3d(dt){
   }else mood.fight=false;
   if(!L)return;
   updateFx(dt,Tm);updateCamera(dt,Tm);updateFloats(dt);
-  hudT-=dt;if(hudT<=0){hudT=.1;updateHud();if(!document.body.classList.contains('indoors'))drawMap();}
+  hudT-=dt;if(hudT<=0){hudT=.1;updateHud();showMute();if(!document.body.classList.contains('indoors'))drawMap();}
   renderer.clear();renderer.render(scene,camera);
   if(SAVE.opt.view==='first'&&L.type==='maze'){renderer.clearDepth();renderer.render(vmScene,vmCam);}
 }
@@ -252,7 +254,7 @@ window.addEventListener('pagehide',function(){if(H&&L)save();});
 document.addEventListener('visibilitychange',function(){if(document.hidden){releaseInput();if(H&&L)save();}else checkUpdate();});
 setInterval(checkUpdate,300000);
 
-resize();panelTitle();$('#loading').hidden=true;checkUpdate();
+resize();showMute();panelTitle();$('#loading').hidden=true;checkUpdate();
 requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
