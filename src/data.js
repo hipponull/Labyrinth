@@ -30,7 +30,8 @@ var HATS=[
  {id:'hood',n:'Travelling Hood',e:'🧥',cost:120},
  {id:'horns',n:'Horned Helm',e:'🐂',cost:220},
  {id:'circlet',n:'Silver Circlet',e:'💍',cost:320},
- {id:'crown',n:'Old Crown',e:'👑',cost:500}
+ {id:'crown',n:'Old Crown',e:'👑',cost:500},
+ {id:'victor',n:"Victor's Crown",e:'👑',cost:0,prize:true}
 ];
 
 /* legends for the journal: they take no pack space */
@@ -63,7 +64,8 @@ var PLACES={
  town:{n:'Hollowford',root:50,mode:[0,2,4,7,9],spb:.34},
  tav0:{n:'The Rusty Tankard',root:55,mode:[0,2,3,5,7,9,10],spb:.24},
  tav1:{n:'The Black Drake',root:48,mode:[0,2,3,5,7,8,10],spb:.3},
- home:{n:'Your home',root:53,mode:[0,2,4,7,9],spb:.42}
+ home:{n:'Your home',root:53,mode:[0,2,4,7,9],spb:.42},
+ sky:{n:'The Sky Maze',root:57,mode:[0,2,4,6,7,9,11],spb:.4}
 };
 var TAVERNS={
  tav0:{keeper:'Bram',likes:'metal',race:'dwarf',color:0x8a6a4a,

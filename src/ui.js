@@ -17,7 +17,7 @@ function floatText(x,y,z,txt,color){
   floats.push({d:d,p:new THREE.Vector3(x,y,z),t:1});
 }
 
-function heroLine(h){return 'Level '+h.level+' '+byId(RACES,h.race).n+' '+byId(CLASSES,h.cls).n+' · floor '+h.floor;}
+function heroLine(h){return (h.won?'Tyrantbane · ':'')+'Level '+h.level+' '+byId(RACES,h.race).n+' '+byId(CLASSES,h.cls).n+' · floor '+h.floor;}
 function panelTitle(){
   stopPreview();
   var list=SAVE.heroes.slice().sort(function(a,b){return b.played-a.played;}).map(function(h){
@@ -62,6 +62,7 @@ function stopPreview(){if(preview){preview.scene.remove(preview.m.g);preview=nul
 
 function arrive(){
   if(L.type==='maze')toast('Floor '+H.floor+': '+L.theme.n+'. '+(L.m.boss?'Something big guards the key.':'Find the key, then the portal.'));
+  else if(L.type==='sky')toast('The Sky Maze. Gather '+SHARDS+' star shards, then find the gate. Mind the edges.');
   else toast(L.type==='town'?'Hollowford. The gate to the north leads down.':L.theme.n);
 }
 /* walk from one place to another */
@@ -81,7 +82,7 @@ function panelMenu(){
     '<div class="row"><span>View</span><span class="chips">'+[['third','See my hero'],['first','Through my eyes']].map(function(v){return btn('view',v[1],'chip','data-v="'+v[0]+'" aria-pressed="'+(o.view===v[0])+'"');}).join('')+'</span></div>'+
     '<div class="row"><span>Music</span><span class="chips">'+['Off','Soft','Medium','Loud'].map(function(n,i){return btn('music',n,'chip','data-v="'+i+'" aria-pressed="'+(o.music===i)+'"');}).join('')+'</span></div>'+
     '<div class="row"><span>Sound effects</span>'+btn('sfx',o.sfx?'On':'Off','chip','aria-pressed="'+o.sfx+'"')+'</div>'+
-    '<div class="actions center">'+btn('bag','🎒 Pack '+H.bag.length+'/'+bagCap())+btn('book','📖 Legends')+btn('wardrobe','🎩 Headgear')+(L.type==='maze'?btn('totown','🏘️ Return to town'):'')+'</div>'+
+    '<div class="actions center">'+btn('bag','🎒 Pack '+H.bag.length+'/'+bagCap())+btn('book','📖 Legends')+btn('wardrobe','🎩 Headgear')+(L.type==='maze'||L.type==='sky'?btn('totown','🏘️ Return to town'):'')+'</div>'+
     '<div class="actions center">'+btn('export','💾 Save to file')+btn('import','📂 Load from file')+btn('update','🔄 Check for updates')+'</div>'+
     '<p class="note">Walk with your left thumb, low on the screen. Drag elsewhere to look around, or twist two fingers to turn the field. Keys: WASD move, arrows or drag turn, Space attack, E special, Q potion, V view.</p>'+
     '<div class="actions">'+btn('quit','Change hero','link')+btn('resume','Resume','go')+'</div><p class="ver">Version '+VERSION+'</p>');
@@ -92,7 +93,7 @@ function panelBook(){
     return H.relics[i]?'<div class="acard"><div class="e">'+r[0]+'</div><div class="n">'+r[1]+(H.relics[i]>1?' ×'+H.relics[i]:'')+'</div></div>':'<div class="acard lock"><div class="e">?</div><div class="n">Not found</div></div>';}).join('')+'</div>');
 }
 function hatRows(shop){
-  return HATS.filter(function(h){return shop||!h.id||H.hats.indexOf(h.id)>=0;}).map(function(h){
+  return HATS.filter(function(h){var mine=!h.id||H.hats.indexOf(h.id)>=0;return mine||(shop&&!h.prize);}).map(function(h){
     var own=!h.id||H.hats.indexOf(h.id)>=0,on=H.hat===h.id;
     return '<div class="trow"><div class="face">'+h.e+'</div><div class="grow"><b>'+h.n+'</b></div>'+
       (on?'<span class="tagx">Wearing</span>':own?btn('wear','Wear','go sm','data-v="'+h.id+'"'):btn('buyhat',h.cost+' 🪙','go sm','data-v="'+h.id+'"'+(H.coins<h.cost?' disabled':'')))+'</div>';}).join('');
@@ -146,8 +147,10 @@ function panelCleared(bonus){
 }
 function clearFloor(){
   L.done=true;SFX.level();var bonus=addCoins(30+H.floor*15);
+  var finale=H.floor===FINAL&&!H.won;
   /* move the save on straight away, so closing the app here loses nothing */
-  panelCleared(bonus);H.floor++;H.deep=Math.max(H.deep,H.floor);H.seed=1+Math.floor(Math.random()*2e9);H.run=null;H.place='town';
+  if(!finale)panelCleared(bonus);H.floor++;H.deep=Math.max(H.deep,H.floor);H.seed=1+Math.floor(Math.random()*2e9);H.run=null;H.place='town';
+  if(finale){victory(bonus);save();return;}
   card.querySelector('.big').textContent='Floor '+(H.floor-1)+' cleared!';
   card.querySelector('.mid2').textContent='Bonus: '+bonus+' gold. Next: '+THEMES[(H.floor-1)%THEMES.length].n+'.';
   save();
@@ -155,13 +158,14 @@ function clearFloor(){
 
 /* the waystone in town: step straight to any floor already reached */
 function panelWaystone(){
-  var list='';for(var f=1;f<=H.deep;f++){var boss=bossFor(f);list+=btn('descend',(boss==='tyrant'?'🔥 ':boss?'👑 ':'')+f,'chip','data-v="'+f+'" aria-pressed="'+(f===H.floor)+'"');}
-  openPanel('waystone',xbtn('resume')+'<h2 class="h">Waystone</h2><p>Step down to any floor you have reached. 👑 marks a boss, 🔥 the Cinder Tyrant.</p>'+
+  var list='';for(var f=1;f<=H.deep;f++){var boss=bossFor(f);list+=btn('descend',(f===FINAL?'⭐ ':boss==='tyrant'?'🔥 ':boss?'👑 ':'')+f,'chip','data-v="'+f+'" aria-pressed="'+(f===H.floor)+'"');}
+  var sky=H.won?'<div class="actions center">'+btn('sky','☁️ Up to the Sky Maze','go')+'</div>':'<p class="note">Slay the Tyrant Lord on floor '+FINAL+' to open the way up.</p>';
+  openPanel('waystone',xbtn('resume')+'<h2 class="h">Waystone</h2>'+sky+'<p>Step down to any floor you have reached. 👑 marks a boss, 🔥 the Cinder Tyrant.</p>'+
     (H.run?'<p class="note">You are part way through floor '+H.floor+'. Choosing another floor starts that one over.</p>':'')+'<div class="chips">'+list+'</div>');
   var cur=card.querySelector('[aria-pressed=true]');if(cur)cur.scrollIntoView({block:'nearest'});
 }
 /* through the Tyrant's portal: the floor counts as cleared and you arrive home */
-function leaveByPortal(){clearFloor();closePanel();buildLevel('maze');save();updateHud();SFX.door();arrive();}
+function leaveByPortal(){clearFloor();if(panelKind==='victory')return;closePanel();buildLevel('maze');save();updateHud();SFX.door();arrive();}
 
 /* ---------- files ---------- */
 function exportSave(b){
@@ -243,6 +247,7 @@ var acts={
   descend:function(b){var f=Math.floor(+b.dataset.v);if(!(f>=1&&f<=H.deep))return;
     if(f!==H.floor){H.floor=f;H.seed=1+Math.floor(Math.random()*2e9);H.run=null;}
     closePanel();enter('maze');},
+  sky:function(){if(H.won){closePanel();enter('sky','town');}},
   totown:function(){var from=L.type;closePanel();enter('town',from);},
   bag:function(){panelBag();},
   shop:function(){panelShop();},

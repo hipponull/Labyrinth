@@ -61,6 +61,7 @@ function buildTown(from){
   door(3,5,'tav0','tav0');door(11,5,'tav1','tav1');door(3,11,'home','home');
   L.triggers.push({x:gx,z:gz+1,r:1.9,go:function(){enter('maze');}});
   if(from==='maze'){P.x=gx;P.z=mid(3);P.yaw=Math.PI;}
+  if(from==='sky'){P.x=mid(11);P.z=mid(8);P.yaw=0;}
 }
 
 function room(type,sky,wallCol,floorColor,floor2){
@@ -95,6 +96,11 @@ function buildTavern(id){
 function buildHome(){
   room('home',0x141008,0x9a8a6a,0x8a6440,0x7e5a38);lamp.intensity=.5;
   fireplace(mid(3),4.4);
+  if(H.won){ /* the Tyrant's horns over the fire */
+    var hx=mid(3),hy=3.9,hz=4.45;box(1.8,1.1,.15,0x4a2e18,hx,hy,hz,world);blob(world,.34,0x2a1c18,hx,hy,hz+.25,1,1.1,.8);
+    [-1,1].forEach(function(s){ball(.07,0xffa020,hx+s*.13,hy+.04,hz+.54,world,true);bone(world,[hx+s*.25,hy+.15,hz+.25],[hx+s*.9,hy+.5,hz+.35],.14,.1,0x0c0808);bone(world,[hx+s*.9,hy+.5,hz+.35],[hx+s*1.0,hy+1.1,hz+.2],.1,.06,0x0c0808);spike(world,[hx+s*1.0,hy+1.1,hz+.2],[hx+s*.75,hy+1.45,hz+.1],.06,0x0c0808);});
+    glow(0xff7a20,3,hx,hy,hz+.6,world,.45);label("The Tyrant's horns",hx,6,hz+.4).scale.set(4.2,.8,1);
+  }
   /* bed */
   box(2.6,.6,4,0x5a3418,6.4,.3,7,world);box(2.4,.3,3.8,0x8a2a3a,6.4,.72,7,world);box(2,.3,.9,0xf0ead8,6.4,.95,5.6,world);block2(6.4,6,1.5);block2(6.4,8,1.5);
   /* the big storage chest */

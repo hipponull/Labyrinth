@@ -9,8 +9,9 @@ function cleanHero(h){
     color:COLORS.indexOf(h.color)>=0?h.color:COLORS[0],hat:byId(HATS,h.hat).id,hats:[],relics:{},
     level:Math.floor(num(h.level,1,1,99)),xp:Math.floor(num(h.xp,0,0,1e9)),coins:Math.floor(num(h.coins,0,0,1e9)),potions:Math.floor(num(h.potions,2,0,99)),
     wpn:Math.floor(num(h.wpn,0,0,20)),arm:Math.floor(num(h.arm,0,0,8)),floor:Math.floor(num(h.floor,1,1,999)),deep:Math.floor(Math.max(num(h.deep,1,1,999),num(h.floor,1,1,999))),seed:Math.floor(num(h.seed,1,1,2147483647)),
-    kills:Math.floor(num(h.kills,0,0,1e9)),played:num(h.played,0,0,4e12),run:null,
-    place:['maze','town','tav0','tav1','home'].indexOf(h.place)>=0?h.place:(h.run?'maze':'town'),bag:cleanItems(h.bag,40),stash:cleanItems(h.stash,STASH_MAX)};
+    kills:Math.floor(num(h.kills,0,0,1e9)),won:!!h.won,
+    sky:h.sky&&typeof h.sky==='object'?{seed:Math.floor(num(h.sky.seed,1,1,2147483647)),got:(Array.isArray(h.sky.got)?h.sky.got:[]).filter(Number.isInteger).slice(0,9)}:null,played:num(h.played,0,0,4e12),run:null,
+    place:['maze','town','tav0','tav1','home'].concat(h.won?['sky']:[]).indexOf(h.place)>=0?h.place:(h.run?'maze':'town'),bag:cleanItems(h.bag,40),stash:cleanItems(h.stash,STASH_MAX)};
   HATS.forEach(function(t){if(t.id&&Array.isArray(h.hats)&&h.hats.indexOf(t.id)>=0)o.hats.push(t.id);});
   RELICS.forEach(function(_,i){var n=h.relics&&+h.relics[i];if(n>0)o.relics[i]=Math.floor(n);});
   var u=h.run;
@@ -116,6 +117,7 @@ function mid(t){return (t+.5)*T;}
 function isWall(x,z){var r=L.g[tileOf(z)];return !r||r[tileOf(x)]!==0;}
 function blocked(x,z,r){
   for(var i=0;i<L.blocks.length;i++){var b=L.blocks[i];if(Math.hypot(x-b.x,z-b.z)<b.r+r*.6)return true;}
+  if(L.type==='sky')return false; /* nothing stops you walking off */
   return isWall(x-r,z-r)||isWall(x+r,z-r)||isWall(x-r,z+r)||isWall(x+r,z+r);}
 function moveBy(o,dx,dz,r){
   var n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.4));
@@ -167,7 +169,7 @@ function clearWorld(){
 /* builds wherever the hero is: a maze floor, the town or a building. from = the place just left */
 function buildLevel(from){
   var p=H.place;
-  if(p==='town')buildTown(from);else if(p==='home')buildHome();else if(p==='tav0'||p==='tav1')buildTavern(p);else buildMaze();
+  if(p==='town')buildTown(from);else if(p==='home')buildHome();else if(p==='tav0'||p==='tav1')buildTavern(p);else if(p==='sky')buildSky();else buildMaze();
   setupHero();
   if(p!=='maze'){if(!P.hp||P.hp<=0)P.hp=maxHp();P.hp=Math.min(P.hp,maxHp());}
   P.face=P.yaw;P.cool=0;P.spcd=0;P.inv=2;P.spin=0;P.swing=0;P.aim=null;P.faceT=0;
@@ -239,7 +241,8 @@ function buildMaze(){
   });
   m.mobs.forEach(function(s,i){
     if(L.killed.indexOf(i)>=0)return;
-    var d=MOBS[s.t],md=mobModel(s.t),scale=1+.17*(H.floor-1);
+    var d=MOBS[s.t];if(s.t==='tyrant'&&H.floor===FINAL)d=Object.assign({},d,{n:'The Tyrant Lord',hp:Math.round(d.hp*1.25),coin:d.coin*2});
+    var md=mobModel(s.t),scale=1+.17*(H.floor-1);
     md.g.position.set(mid(s.x),0,mid(s.y));world.add(md.g);
     var bar=glowBar();bar.position.y=md.h+.35;md.g.add(bar);
     var e={i:i,t:s.t,d:d,md:md,x:mid(s.x),z:mid(s.y),hx:mid(s.x),hz:mid(s.y),hp:d.hp*scale,max:d.hp*scale,px:mid(s.x),pz:mid(s.y),bar:bar,cool:1,wind:0,stun:0,hit:0,aggro:false,yaw:Math.random()*6.28,ph:Math.random()*6,r:d.boss?1.1:.7};

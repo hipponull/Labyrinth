@@ -168,7 +168,7 @@ body.mini #toast{top:calc(env(safe-area-inset-top) + 64px);font-size:14px;paddin
 'use strict';
 if(!window.THREE){document.getElementById('loading').textContent='The 3D engine could not load. Reload the page.';return;}
 /* ---------- data ---------- */
-var VERSION='2026.12.29-a';
+var VERSION='2026.12.29-b';
 var SKEY='labyrinth-save-v1';
 var T=4, WH=3.2;                       /* maze tile size, wall height */
 
@@ -199,7 +199,8 @@ var HATS=[
  {id:'hood',n:'Travelling Hood',e:'🧥',cost:120},
  {id:'horns',n:'Horned Helm',e:'🐂',cost:220},
  {id:'circlet',n:'Silver Circlet',e:'💍',cost:320},
- {id:'crown',n:'Old Crown',e:'👑',cost:500}
+ {id:'crown',n:'Old Crown',e:'👑',cost:500},
+ {id:'victor',n:"Victor's Crown",e:'👑',cost:0,prize:true}
 ];
 
 /* legends for the journal: they take no pack space */
@@ -232,7 +233,8 @@ var PLACES={
  town:{n:'Hollowford',root:50,mode:[0,2,4,7,9],spb:.34},
  tav0:{n:'The Rusty Tankard',root:55,mode:[0,2,3,5,7,9,10],spb:.24},
  tav1:{n:'The Black Drake',root:48,mode:[0,2,3,5,7,8,10],spb:.3},
- home:{n:'Your home',root:53,mode:[0,2,4,7,9],spb:.42}
+ home:{n:'Your home',root:53,mode:[0,2,4,7,9],spb:.42},
+ sky:{n:'The Sky Maze',root:57,mode:[0,2,4,6,7,9,11],spb:.4}
 };
 var TAVERNS={
  tav0:{keeper:'Bram',likes:'metal',race:'dwarf',color:0x8a6a4a,
@@ -424,6 +426,7 @@ function hatModel(id,color){
   else if(id==='hood'){mesh(geo('hood2',function(){return new THREE.SphereGeometry(.42,12,8,0,6.283,0,Math.PI/2.2);}),shade(color,.55),0,-.22,.04,g);cone(.2,.4,shade(color,.55),0,-.14,.36,g,7).rotation.x=2.1;}
   else if(id==='horns'){mesh(geo('helm2',function(){return new THREE.SphereGeometry(.39,12,8,0,6.283,0,Math.PI/2.1);}),0x808896,0,-.2,0,g);[-1,1].forEach(function(k){var h=cone(.09,.45,0xe8dcc0,k*.44,.08,0,g,6);h.rotation.z=-k*.8;});}
   else if(id==='circlet'){var r=ring(.33,.028,0xd8e0ec,0,-.08,0,g,true);r.rotation.x=Math.PI/2;ball(.055,0x5ad8ff,0,-.07,-.34,g,true);}
+  else if(id==='victor'){cyl(.31,.29,.14,0xe0b040,0,.07,0,g,12);for(var v=0;v<8;v++){var va=v/8*6.283,tall=v%2?.2:.38;cone(.07,tall,0xf0c850,Math.cos(va)*.27,.14+tall/2,Math.sin(va)*.27,g,5);ball(.04,v%2?0x60d0ff:0xfff0b0,Math.cos(va)*.31,v%2?.08:.53,Math.sin(va)*.31,g,true);}ball(.07,0xff3040,0,.08,-.31,g,true);glow(0xffd860,1.3,0,.3,0,g,.45);}
   return g;
 }
 
@@ -688,8 +691,9 @@ function cleanHero(h){
     color:COLORS.indexOf(h.color)>=0?h.color:COLORS[0],hat:byId(HATS,h.hat).id,hats:[],relics:{},
     level:Math.floor(num(h.level,1,1,99)),xp:Math.floor(num(h.xp,0,0,1e9)),coins:Math.floor(num(h.coins,0,0,1e9)),potions:Math.floor(num(h.potions,2,0,99)),
     wpn:Math.floor(num(h.wpn,0,0,20)),arm:Math.floor(num(h.arm,0,0,8)),floor:Math.floor(num(h.floor,1,1,999)),deep:Math.floor(Math.max(num(h.deep,1,1,999),num(h.floor,1,1,999))),seed:Math.floor(num(h.seed,1,1,2147483647)),
-    kills:Math.floor(num(h.kills,0,0,1e9)),played:num(h.played,0,0,4e12),run:null,
-    place:['maze','town','tav0','tav1','home'].indexOf(h.place)>=0?h.place:(h.run?'maze':'town'),bag:cleanItems(h.bag,40),stash:cleanItems(h.stash,STASH_MAX)};
+    kills:Math.floor(num(h.kills,0,0,1e9)),won:!!h.won,
+    sky:h.sky&&typeof h.sky==='object'?{seed:Math.floor(num(h.sky.seed,1,1,2147483647)),got:(Array.isArray(h.sky.got)?h.sky.got:[]).filter(Number.isInteger).slice(0,9)}:null,played:num(h.played,0,0,4e12),run:null,
+    place:['maze','town','tav0','tav1','home'].concat(h.won?['sky']:[]).indexOf(h.place)>=0?h.place:(h.run?'maze':'town'),bag:cleanItems(h.bag,40),stash:cleanItems(h.stash,STASH_MAX)};
   HATS.forEach(function(t){if(t.id&&Array.isArray(h.hats)&&h.hats.indexOf(t.id)>=0)o.hats.push(t.id);});
   RELICS.forEach(function(_,i){var n=h.relics&&+h.relics[i];if(n>0)o.relics[i]=Math.floor(n);});
   var u=h.run;
@@ -795,6 +799,7 @@ function mid(t){return (t+.5)*T;}
 function isWall(x,z){var r=L.g[tileOf(z)];return !r||r[tileOf(x)]!==0;}
 function blocked(x,z,r){
   for(var i=0;i<L.blocks.length;i++){var b=L.blocks[i];if(Math.hypot(x-b.x,z-b.z)<b.r+r*.6)return true;}
+  if(L.type==='sky')return false; /* nothing stops you walking off */
   return isWall(x-r,z-r)||isWall(x+r,z-r)||isWall(x-r,z+r)||isWall(x+r,z+r);}
 function moveBy(o,dx,dz,r){
   var n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.4));
@@ -846,7 +851,7 @@ function clearWorld(){
 /* builds wherever the hero is: a maze floor, the town or a building. from = the place just left */
 function buildLevel(from){
   var p=H.place;
-  if(p==='town')buildTown(from);else if(p==='home')buildHome();else if(p==='tav0'||p==='tav1')buildTavern(p);else buildMaze();
+  if(p==='town')buildTown(from);else if(p==='home')buildHome();else if(p==='tav0'||p==='tav1')buildTavern(p);else if(p==='sky')buildSky();else buildMaze();
   setupHero();
   if(p!=='maze'){if(!P.hp||P.hp<=0)P.hp=maxHp();P.hp=Math.min(P.hp,maxHp());}
   P.face=P.yaw;P.cool=0;P.spcd=0;P.inv=2;P.spin=0;P.swing=0;P.aim=null;P.faceT=0;
@@ -918,7 +923,8 @@ function buildMaze(){
   });
   m.mobs.forEach(function(s,i){
     if(L.killed.indexOf(i)>=0)return;
-    var d=MOBS[s.t],md=mobModel(s.t),scale=1+.17*(H.floor-1);
+    var d=MOBS[s.t];if(s.t==='tyrant'&&H.floor===FINAL)d=Object.assign({},d,{n:'The Tyrant Lord',hp:Math.round(d.hp*1.25),coin:d.coin*2});
+    var md=mobModel(s.t),scale=1+.17*(H.floor-1);
     md.g.position.set(mid(s.x),0,mid(s.y));world.add(md.g);
     var bar=glowBar();bar.position.y=md.h+.35;md.g.add(bar);
     var e={i:i,t:s.t,d:d,md:md,x:mid(s.x),z:mid(s.y),hx:mid(s.x),hz:mid(s.y),hp:d.hp*scale,max:d.hp*scale,px:mid(s.x),pz:mid(s.y),bar:bar,cool:1,wind:0,stun:0,hit:0,aggro:false,yaw:Math.random()*6.28,ph:Math.random()*6,r:d.boss?1.1:.7};
@@ -1086,7 +1092,7 @@ function floatText(x,y,z,txt,color){
   floats.push({d:d,p:new THREE.Vector3(x,y,z),t:1});
 }
 
-function heroLine(h){return 'Level '+h.level+' '+byId(RACES,h.race).n+' '+byId(CLASSES,h.cls).n+' · floor '+h.floor;}
+function heroLine(h){return (h.won?'Tyrantbane · ':'')+'Level '+h.level+' '+byId(RACES,h.race).n+' '+byId(CLASSES,h.cls).n+' · floor '+h.floor;}
 function panelTitle(){
   stopPreview();
   var list=SAVE.heroes.slice().sort(function(a,b){return b.played-a.played;}).map(function(h){
@@ -1131,6 +1137,7 @@ function stopPreview(){if(preview){preview.scene.remove(preview.m.g);preview=nul
 
 function arrive(){
   if(L.type==='maze')toast('Floor '+H.floor+': '+L.theme.n+'. '+(L.m.boss?'Something big guards the key.':'Find the key, then the portal.'));
+  else if(L.type==='sky')toast('The Sky Maze. Gather '+SHARDS+' star shards, then find the gate. Mind the edges.');
   else toast(L.type==='town'?'Hollowford. The gate to the north leads down.':L.theme.n);
 }
 /* walk from one place to another */
@@ -1150,7 +1157,7 @@ function panelMenu(){
     '<div class="row"><span>View</span><span class="chips">'+[['third','See my hero'],['first','Through my eyes']].map(function(v){return btn('view',v[1],'chip','data-v="'+v[0]+'" aria-pressed="'+(o.view===v[0])+'"');}).join('')+'</span></div>'+
     '<div class="row"><span>Music</span><span class="chips">'+['Off','Soft','Medium','Loud'].map(function(n,i){return btn('music',n,'chip','data-v="'+i+'" aria-pressed="'+(o.music===i)+'"');}).join('')+'</span></div>'+
     '<div class="row"><span>Sound effects</span>'+btn('sfx',o.sfx?'On':'Off','chip','aria-pressed="'+o.sfx+'"')+'</div>'+
-    '<div class="actions center">'+btn('bag','🎒 Pack '+H.bag.length+'/'+bagCap())+btn('book','📖 Legends')+btn('wardrobe','🎩 Headgear')+(L.type==='maze'?btn('totown','🏘️ Return to town'):'')+'</div>'+
+    '<div class="actions center">'+btn('bag','🎒 Pack '+H.bag.length+'/'+bagCap())+btn('book','📖 Legends')+btn('wardrobe','🎩 Headgear')+(L.type==='maze'||L.type==='sky'?btn('totown','🏘️ Return to town'):'')+'</div>'+
     '<div class="actions center">'+btn('export','💾 Save to file')+btn('import','📂 Load from file')+btn('update','🔄 Check for updates')+'</div>'+
     '<p class="note">Walk with your left thumb, low on the screen. Drag elsewhere to look around, or twist two fingers to turn the field. Keys: WASD move, arrows or drag turn, Space attack, E special, Q potion, V view.</p>'+
     '<div class="actions">'+btn('quit','Change hero','link')+btn('resume','Resume','go')+'</div><p class="ver">Version '+VERSION+'</p>');
@@ -1161,7 +1168,7 @@ function panelBook(){
     return H.relics[i]?'<div class="acard"><div class="e">'+r[0]+'</div><div class="n">'+r[1]+(H.relics[i]>1?' ×'+H.relics[i]:'')+'</div></div>':'<div class="acard lock"><div class="e">?</div><div class="n">Not found</div></div>';}).join('')+'</div>');
 }
 function hatRows(shop){
-  return HATS.filter(function(h){return shop||!h.id||H.hats.indexOf(h.id)>=0;}).map(function(h){
+  return HATS.filter(function(h){var mine=!h.id||H.hats.indexOf(h.id)>=0;return mine||(shop&&!h.prize);}).map(function(h){
     var own=!h.id||H.hats.indexOf(h.id)>=0,on=H.hat===h.id;
     return '<div class="trow"><div class="face">'+h.e+'</div><div class="grow"><b>'+h.n+'</b></div>'+
       (on?'<span class="tagx">Wearing</span>':own?btn('wear','Wear','go sm','data-v="'+h.id+'"'):btn('buyhat',h.cost+' 🪙','go sm','data-v="'+h.id+'"'+(H.coins<h.cost?' disabled':'')))+'</div>';}).join('');
@@ -1215,8 +1222,10 @@ function panelCleared(bonus){
 }
 function clearFloor(){
   L.done=true;SFX.level();var bonus=addCoins(30+H.floor*15);
+  var finale=H.floor===FINAL&&!H.won;
   /* move the save on straight away, so closing the app here loses nothing */
-  panelCleared(bonus);H.floor++;H.deep=Math.max(H.deep,H.floor);H.seed=1+Math.floor(Math.random()*2e9);H.run=null;H.place='town';
+  if(!finale)panelCleared(bonus);H.floor++;H.deep=Math.max(H.deep,H.floor);H.seed=1+Math.floor(Math.random()*2e9);H.run=null;H.place='town';
+  if(finale){victory(bonus);save();return;}
   card.querySelector('.big').textContent='Floor '+(H.floor-1)+' cleared!';
   card.querySelector('.mid2').textContent='Bonus: '+bonus+' gold. Next: '+THEMES[(H.floor-1)%THEMES.length].n+'.';
   save();
@@ -1224,13 +1233,14 @@ function clearFloor(){
 
 /* the waystone in town: step straight to any floor already reached */
 function panelWaystone(){
-  var list='';for(var f=1;f<=H.deep;f++){var boss=bossFor(f);list+=btn('descend',(boss==='tyrant'?'🔥 ':boss?'👑 ':'')+f,'chip','data-v="'+f+'" aria-pressed="'+(f===H.floor)+'"');}
-  openPanel('waystone',xbtn('resume')+'<h2 class="h">Waystone</h2><p>Step down to any floor you have reached. 👑 marks a boss, 🔥 the Cinder Tyrant.</p>'+
+  var list='';for(var f=1;f<=H.deep;f++){var boss=bossFor(f);list+=btn('descend',(f===FINAL?'⭐ ':boss==='tyrant'?'🔥 ':boss?'👑 ':'')+f,'chip','data-v="'+f+'" aria-pressed="'+(f===H.floor)+'"');}
+  var sky=H.won?'<div class="actions center">'+btn('sky','☁️ Up to the Sky Maze','go')+'</div>':'<p class="note">Slay the Tyrant Lord on floor '+FINAL+' to open the way up.</p>';
+  openPanel('waystone',xbtn('resume')+'<h2 class="h">Waystone</h2>'+sky+'<p>Step down to any floor you have reached. 👑 marks a boss, 🔥 the Cinder Tyrant.</p>'+
     (H.run?'<p class="note">You are part way through floor '+H.floor+'. Choosing another floor starts that one over.</p>':'')+'<div class="chips">'+list+'</div>');
   var cur=card.querySelector('[aria-pressed=true]');if(cur)cur.scrollIntoView({block:'nearest'});
 }
 /* through the Tyrant's portal: the floor counts as cleared and you arrive home */
-function leaveByPortal(){clearFloor();closePanel();buildLevel('maze');save();updateHud();SFX.door();arrive();}
+function leaveByPortal(){clearFloor();if(panelKind==='victory')return;closePanel();buildLevel('maze');save();updateHud();SFX.door();arrive();}
 
 /* ---------- files ---------- */
 function exportSave(b){
@@ -1312,6 +1322,7 @@ var acts={
   descend:function(b){var f=Math.floor(+b.dataset.v);if(!(f>=1&&f<=H.deep))return;
     if(f!==H.floor){H.floor=f;H.seed=1+Math.floor(Math.random()*2e9);H.run=null;}
     closePanel();enter('maze');},
+  sky:function(){if(H.won){closePanel();enter('sky','town');}},
   totown:function(){var from=L.type;closePanel();enter('town',from);},
   bag:function(){panelBag();},
   shop:function(){panelShop();},
@@ -1414,6 +1425,7 @@ function buildTown(from){
   door(3,5,'tav0','tav0');door(11,5,'tav1','tav1');door(3,11,'home','home');
   L.triggers.push({x:gx,z:gz+1,r:1.9,go:function(){enter('maze');}});
   if(from==='maze'){P.x=gx;P.z=mid(3);P.yaw=Math.PI;}
+  if(from==='sky'){P.x=mid(11);P.z=mid(8);P.yaw=0;}
 }
 
 function room(type,sky,wallCol,floorColor,floor2){
@@ -1448,6 +1460,11 @@ function buildTavern(id){
 function buildHome(){
   room('home',0x141008,0x9a8a6a,0x8a6440,0x7e5a38);lamp.intensity=.5;
   fireplace(mid(3),4.4);
+  if(H.won){ /* the Tyrant's horns over the fire */
+    var hx=mid(3),hy=3.9,hz=4.45;box(1.8,1.1,.15,0x4a2e18,hx,hy,hz,world);blob(world,.34,0x2a1c18,hx,hy,hz+.25,1,1.1,.8);
+    [-1,1].forEach(function(s){ball(.07,0xffa020,hx+s*.13,hy+.04,hz+.54,world,true);bone(world,[hx+s*.25,hy+.15,hz+.25],[hx+s*.9,hy+.5,hz+.35],.14,.1,0x0c0808);bone(world,[hx+s*.9,hy+.5,hz+.35],[hx+s*1.0,hy+1.1,hz+.2],.1,.06,0x0c0808);spike(world,[hx+s*1.0,hy+1.1,hz+.2],[hx+s*.75,hy+1.45,hz+.1],.06,0x0c0808);});
+    glow(0xff7a20,3,hx,hy,hz+.6,world,.45);label("The Tyrant's horns",hx,6,hz+.4).scale.set(4.2,.8,1);
+  }
   /* bed */
   box(2.6,.6,4,0x5a3418,6.4,.3,7,world);box(2.4,.3,3.8,0x8a2a3a,6.4,.72,7,world);box(2,.3,.9,0xf0ead8,6.4,.95,5.6,world);block2(6.4,6,1.5);block2(6.4,8,1.5);
   /* the big storage chest */
@@ -1456,6 +1473,80 @@ function buildHome(){
   L.spots.push({x:21.5,z:7,r:3.6,label:'🧰 Open chest',fn:function(){panelStash();}});
   L.spots.push({x:6.4,z:7,r:3.8,label:'🛏️ Rest',fn:function(){P.hp=maxHp();SFX.heal();toast('You rest by the fire and feel whole again.');save();}});
 }
+
+/* ---------- the finale and the Sky Maze ---------- */
+var FINAL=30,SHARDS=5;
+
+/* first win over floor 30: crown, title, trophy and the way up */
+function victory(bonus){
+  H.won=true;if(H.hats.indexOf('victor')<0)H.hats.push('victor');H.hat='victor';
+  setupHero();var got=addCoins(3000);SFX.level();setTimeout(function(){SFX.chest();},600);
+  openPanel('victory','<div class="animal">👑</div><p class="kicker">The labyrinth is conquered</p><p class="big">'+esc(H.name)+', Tyrantbane</p>'+
+    '<p class="mid2">The Tyrant Lord is slain. You receive the Victor\'s Crown, '+(got+bonus)+' gold, and his horns for your wall.</p>'+
+    '<p class="mid2">The waystone in Hollowford now leads up to the <b>Sky Maze</b>.</p><div class="actions center">'+btn('totown','Return in triumph','go')+'</div>');
+}
+
+/* walkways are the open cells of a maze; everything else is a long way down */
+function buildSky(){
+  clearWorld();
+  if(!H.sky)H.sky={seed:1+Math.floor(Math.random()*2e9),got:[]};
+  var m=genMaze(4,H.sky.seed),W=m.W,x,y;
+  mood.th=PLACES.sky;mood.fight=false;
+  scene.background.setHex(0x0b1030);scene.fog.color.setHex(0x1a2050);scene.fog.near=30;scene.fog.far=110;
+  hemi.intensity=.85;sun.intensity=.5;lamp.intensity=.6;
+  L={type:'sky',g:m.g,W:W,theme:{n:PLACES.sky.n},chests:[],blocks:[],triggers:[],spots:[],drops:[],shards:[],seen:new Array(W*W).fill(1),done:false,armed:false};
+  var cells=[];for(y=0;y<W;y++)for(x=0;x<W;x++)if(!m.g[y][x])cells.push([x,y]);
+  var slab=new THREE.InstancedMesh(geo('slab',function(){return new THREE.BoxGeometry(T,.7,T);}),new THREE.MeshPhongMaterial({color:0xffffff,map:stoneTex(),shininess:8,specular:0x202028}),cells.length);
+  var mx=new THREE.Matrix4(),col=new THREE.Color(),r=mulberry(H.sky.seed%9973);
+  cells.forEach(function(c,i){
+    mx.makeTranslation(mid(c[0]),-.35,mid(c[1]));slab.setMatrixAt(i,mx);col.setHex((c[0]+c[1])%2?0x9a98a8:0x87869a);slab.setColorAt(i,col);
+    if(r()<.3){var h=1.5+r()*3;cone(.7+r(),h,0x4a4658,mid(c[0])+(r()-.5),-.7-h/2,mid(c[1])+(r()-.5),world,6).rotation.x=Math.PI;}
+  });
+  slab.frustumCulled=false;world.add(slab);
+  /* stars, a moon and a sea of cloud */
+  var pts=[];for(var s=0;s<700;s++){var a=r()*6.283,d=40+r()*50;pts.push(W*T/2+Math.cos(a)*d,-25+r()*60,W*T/2+Math.sin(a)*d);}
+  var sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+  var stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.8,fog:false,map:glowTex,transparent:true,depthWrite:false}));stars.userData.own=1;world.add(stars);
+  glow(0xdfe8ff,26,W*T/2,14,-40,world,.9);
+  for(var k=0;k<170;k++){var cl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xb8bce8,transparent:true,opacity:.3+r()*.3,depthWrite:false}));
+    var cs=14+r()*22;cl.scale.set(cs,cs*.5,1);cl.position.set(-20+r()*(W*T+40),-9-r()*9,-20+r()*(W*T+40));world.add(cl);}
+  /* shards in the far dead ends, and the gate at the far end */
+  var dist=flood(m.g,1,1),ends=cells.filter(function(c){return dist[c[1]][c[0]]>4&&(c[0]&1)&&(c[1]&1)&&!(c[0]===m.exit[0]&&c[1]===m.exit[1]);});
+  ends.sort(function(a,b){var na=open(a),nb=open(b);return na-nb||dist[b[1]][b[0]]-dist[a[1]][a[0]];});
+  function open(c){return 4-(m.g[c[1]-1][c[0]]+m.g[c[1]+1][c[0]]+m.g[c[1]][c[0]-1]+m.g[c[1]][c[0]+1]);}
+  ends.slice(0,SHARDS).forEach(function(c,i){
+    if(H.sky.got.indexOf(i)>=0)return;
+    var g=grp(mid(c[0]),1.4,mid(c[1]),world);mesh(geo('shard',function(){return new THREE.OctahedronGeometry(.45);}),0xfff0a0,0,0,0,g,true).scale.y=1.5;glow(0xffe070,3,0,0,0,g,.8);
+    L.shards.push({i:i,x:g.position.x,z:g.position.z,g:g});
+  });
+  var ex=mid(m.exit[0]),ez=mid(m.exit[1]),pg=grp(ex,0,ez,world);
+  ring(1.3,.16,0xfff0c0,0,1.7,0,pg,true);ring(.9,.08,0x8ad0ff,0,1.7,0,pg,true);glow(0xbfe0ff,4.5,0,1.7,0,pg,.85);
+  L.gate={x:ex,z:ez,g:pg};
+  P.x=mid(1);P.z=mid(1);P.yaw=-Math.PI/2;P.fall=0;
+}
+/* true once the hero is clearly past the edge; a toe over is forgiven */
+function overDrop(){var e=.35;return isWall(P.x-e,P.z-e)&&isWall(P.x+e,P.z-e)&&isWall(P.x-e,P.z+e)&&isWall(P.x+e,P.z+e);}
+function updateSky(dt){
+  if(overDrop()){P.fall=1.1;SFX.hurt();return;}
+  for(var i=L.shards.length-1;i>=0;i--){var s=L.shards[i];
+    if(Math.hypot(s.x-P.x,s.z-P.z)<1.7){H.sky.got.push(s.i);world.remove(s.g);L.shards.splice(i,1);SFX.chest();burst(P.x,1.6,P.z,0xffe27a,24,5);
+      toast(L.shards.length?'Star shard! '+L.shards.length+' to go.':'All the shards. The sky gate is open.');save();}}
+  var d=Math.hypot(L.gate.x-P.x,L.gate.z-P.z);
+  if(d<1.7&&!L.shards.length)skyCleared();
+  else if(d<2.2&&L.shards.length&&!L.told){L.told=true;toast('The gate waits for '+L.shards.length+' more star shards.');}
+  else if(d>5)L.told=false;
+}
+/* the fall is harmless: back to the start, keeping the shards */
+function fallStep(dt){
+  P.fall-=dt;
+  if(P.fall<=0){P.fall=0;P.x=mid(1);P.z=mid(1);P.yaw=P.face=-Math.PI/2;releaseInput();toast('You fell. The wind sets you back at the start.');}
+}
+function skyCleared(){
+  L.done=true;SFX.level();var got=addCoins(1500),gems=[rollItem(2),rollItem(2)];
+  gems.forEach(function(i){if(H.stash.length<STASH_MAX)H.stash.push(i);});H.sky=null;H.place='town';save();
+  openPanel('skydone','<div class="animal">⭐</div><p class="big">Sky Maze crossed!</p><p class="mid2">'+got+' gold, and '+gems.map(function(i){return ITEMS[i][0].toLowerCase();}).join(' and ')+' sent to your chest at home. A new sky maze awaits next time.</p><div class="actions center">'+btn('totown','Back to Hollowford','go')+'</div>');
+}
+
 
 /* ---------- controls ---------- */
 var keys={},mv={id:null,x:0,y:0},lk={id:null,x:0},tw={id:null,x:0,y:0,a:null},input={x:0,y:0},atkHeld=false;
@@ -1514,6 +1605,7 @@ document.addEventListener('touchmove',function(e){if(!e.target.closest('.card'))
 
 /* ---------- update ---------- */
 function updatePlayer(dt){
+  if(P.fall>0){fallStep(dt);return;}
   var C=byId(CLASSES,H.cls),R=byId(RACES,H.race);
   P.cool-=dt;P.spcd-=dt;P.inv-=dt;P.spin-=dt;P.swing=Math.max(0,P.swing-dt*4.5);P.faceT-=dt;
   if(L.type==='maze'&&(atkHeld||keys.Space))attack();
@@ -1532,6 +1624,7 @@ function updatePlayer(dt){
   if(!on)L.armed=true;else if(L.armed){L.armed=false;on.go();return;}
   var near=null;L.spots.forEach(function(s){if(Math.hypot(s.x-P.x,s.z-P.z)<s.r)near=s;});
   L.spot=near;var ub=$('#bUse');ub.hidden=!near;if(near&&ub.textContent!==near.label)ub.textContent=near.label;
+  if(L.type==='sky'){if(!L.done)updateSky(dt);return;}
   if(L.type!=='maze')return;
   L.chests.forEach(function(c){if(!c.open&&Math.hypot(c.x-P.x,c.z-P.z)<1.9)openChest(c);});
   pickUp();
@@ -1628,6 +1721,8 @@ function updateFx(dt,t){
   var po=L.portal;
   if(po){po.r1.rotation.z=t*(L.key?2:.2);po.r2.rotation.z=-t*(L.key?3:.3);
     po.r1.material=mat(L.key?0x7affee:0x8a8a9a,true);po.gl.material.color.setHex(L.key?0x7affee:0x55556a);}
+  if(L.shards)L.shards.forEach(function(s,k){s.g.rotation.y=t*2+k;s.g.position.y=1.4+Math.sin(t*2+k)*.25;});
+  if(L.gate)L.gate.g.children[0].rotation.z=t,L.gate.g.children[1].rotation.z=-t*1.6;
   if(L.keyObj){L.keyObj.g.rotation.y=t*2;L.keyObj.g.position.y=1.4+Math.sin(t*3)*.2;}
   L.drops.forEach(function(d,k){d.g.position.y=Math.abs(Math.sin(t*2+k))*.18;});
 }
@@ -1636,7 +1731,7 @@ function updateFx(dt,t){
 function updateCamera(dt,t){
   var first=SAVE.opt.view==='first',m=P.model,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);
   m.g.visible=!first;
-  m.g.position.set(P.x,0,P.z);m.g.rotation.y=P.spin>0?P.face+(1-P.spin/.55)*12.57:P.face;
+  var drop=P.fall>0?-Math.pow(1.1-P.fall,2)*14:0;m.g.position.set(P.x,drop,P.z);m.g.rotation.y=P.spin>0?P.face+(1-P.spin/.55)*12.57:P.face;
   var moving=Math.abs(P.walk-(P.lastWalk||0))>.001;P.lastWalk=P.walk;
   var s=moving?Math.sin(P.walk)*.65:0;m.legs[0].rotation.x=s;m.legs[1].rotation.x=-s;m.arms[0].rotation.x=-s*.7;
   var melee=byId(CLASSES,H.cls).kind==='melee',sw=Math.sin(P.swing*Math.PI);
@@ -1645,7 +1740,7 @@ function updateCamera(dt,t){
   m.g.traverse(function(o){});
   if(first){
     var bob=moving?Math.sin(P.walk*2)*.05:0;
-    camera.position.set(P.x,m.eye+bob,P.z);camera.lookAt(P.x+fx*5,m.eye-.35,P.z+fz*5);
+    camera.position.set(P.x,m.eye+bob+drop,P.z);camera.lookAt(P.x+fx*5,m.eye-.35+drop*1.3,P.z+fz*5);
   }else{
     var indoors=L.type!=='maze'&&L.type!=='town',back=indoors?5:L.type==='town'?6.5:3,hi=indoors?10:L.type==='town'?10:9.4;
     camera.position.set(P.x-fx*back,hi,P.z-fz*back);camera.lookAt(P.x+fx*1.4,.8,P.z+fz*1.4);
@@ -1667,9 +1762,10 @@ function drawMap(){
   var W=L.W,px=tileOf(P.x),pz=tileOf(P.z),rad=3+(byId(RACES,H.race).sight||0);
   for(var y=Math.max(0,pz-rad);y<=Math.min(W-1,pz+rad);y++)for(var x=Math.max(0,px-rad);x<=Math.min(W-1,px+rad);x++)L.seen[y*W+x]=1;
   var s=mapC.width/W;mapX.clearRect(0,0,mapC.width,mapC.height);
-  for(y=0;y<W;y++)for(x=0;x<W;x++){if(!L.seen[y*W+x])continue;mapX.fillStyle=L.g[y][x]?'#3a2e20':'#a8966e';mapX.fillRect(x*s,y*s,s+.6,s+.6);}
+  for(y=0;y<W;y++)for(x=0;x<W;x++){if(!L.seen[y*W+x])continue;mapX.fillStyle=L.g[y][x]?(L.type==='sky'?'#141a3a':'#3a2e20'):'#a8966e';mapX.fillRect(x*s,y*s,s+.6,s+.6);}
   function dot(wx,wz,c,r){if(!L.seen[tileOf(wz)*W+tileOf(wx)])return;mapX.fillStyle=c;mapX.beginPath();mapX.arc(wx/T*s,wz/T*s,r*s,0,7);mapX.fill();}
   L.chests.forEach(function(c){if(!c.open)dot(c.x,c.z,'#d88a20',.55);});
+  if(L.shards){L.shards.forEach(function(s){dot(s.x,s.z,'#ffd020',.7);});dot(L.gate.x,L.gate.z,'#40c0ff',.9);}
   if(L.stairs)dot(L.stairs.x,L.stairs.z,'#d8a040',.8);if(L.portal)dot(L.portal.x,L.portal.z,L.key?'#10c0b0':'#777',.9);
   L.drops.forEach(function(d){dot(d.x,d.z,'#c060d0',.35);});if(L.type==='town')L.triggers.forEach(function(g){dot(g.x,g.z+.5,'#10a090',.7);});
   if(L.keyObj)dot(L.keyObj.x,L.keyObj.z,'#ffc000',.75);
@@ -1684,7 +1780,7 @@ function updateHud(){
   $('#xpf').style.width=clamp(H.xp/xpNeed()*100,0,100)+'%';
   var mz=L.type==='maze';
   $('#coins').textContent=H.coins;$('#zone').textContent=L.theme.n;$('#floor').textContent=mz?'Floor '+H.floor:'';
-  $('#goal').textContent=!mz?(L.type==='town'?'Gate to floor '+H.floor+' lies north':''):L.key?'🌀 Find the portal':L.boss?'👑 Defeat '+L.boss.d.n:'🗝️ Find the key';
+  $('#goal').textContent=L.type==='sky'?(L.shards.length?'⭐ Star shards '+(SHARDS-L.shards.length)+'/'+SHARDS:'☁️ Find the sky gate'):!mz?(L.type==='town'?'Gate to floor '+H.floor+' lies north':''):L.key?'🌀 Find the portal':L.boss?'👑 Defeat '+L.boss.d.n:'🗝️ Find the key';
   $('#bagn').textContent=H.bag.length+'/'+bagCap();
   $('#potn').textContent=H.potions;$('#spcI').textContent=C.spe;$('#atkI').textContent=C.atk;
   $('#spc').style.setProperty('--cd',P.spcd>0?Math.round(P.spcd/P.spcdMax*360)+'deg':'0deg');

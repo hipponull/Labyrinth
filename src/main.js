@@ -55,6 +55,7 @@ document.addEventListener('touchmove',function(e){if(!e.target.closest('.card'))
 
 /* ---------- update ---------- */
 function updatePlayer(dt){
+  if(P.fall>0){fallStep(dt);return;}
   var C=byId(CLASSES,H.cls),R=byId(RACES,H.race);
   P.cool-=dt;P.spcd-=dt;P.inv-=dt;P.spin-=dt;P.swing=Math.max(0,P.swing-dt*4.5);P.faceT-=dt;
   if(L.type==='maze'&&(atkHeld||keys.Space))attack();
@@ -73,6 +74,7 @@ function updatePlayer(dt){
   if(!on)L.armed=true;else if(L.armed){L.armed=false;on.go();return;}
   var near=null;L.spots.forEach(function(s){if(Math.hypot(s.x-P.x,s.z-P.z)<s.r)near=s;});
   L.spot=near;var ub=$('#bUse');ub.hidden=!near;if(near&&ub.textContent!==near.label)ub.textContent=near.label;
+  if(L.type==='sky'){if(!L.done)updateSky(dt);return;}
   if(L.type!=='maze')return;
   L.chests.forEach(function(c){if(!c.open&&Math.hypot(c.x-P.x,c.z-P.z)<1.9)openChest(c);});
   pickUp();
@@ -169,6 +171,8 @@ function updateFx(dt,t){
   var po=L.portal;
   if(po){po.r1.rotation.z=t*(L.key?2:.2);po.r2.rotation.z=-t*(L.key?3:.3);
     po.r1.material=mat(L.key?0x7affee:0x8a8a9a,true);po.gl.material.color.setHex(L.key?0x7affee:0x55556a);}
+  if(L.shards)L.shards.forEach(function(s,k){s.g.rotation.y=t*2+k;s.g.position.y=1.4+Math.sin(t*2+k)*.25;});
+  if(L.gate)L.gate.g.children[0].rotation.z=t,L.gate.g.children[1].rotation.z=-t*1.6;
   if(L.keyObj){L.keyObj.g.rotation.y=t*2;L.keyObj.g.position.y=1.4+Math.sin(t*3)*.2;}
   L.drops.forEach(function(d,k){d.g.position.y=Math.abs(Math.sin(t*2+k))*.18;});
 }
@@ -177,7 +181,7 @@ function updateFx(dt,t){
 function updateCamera(dt,t){
   var first=SAVE.opt.view==='first',m=P.model,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);
   m.g.visible=!first;
-  m.g.position.set(P.x,0,P.z);m.g.rotation.y=P.spin>0?P.face+(1-P.spin/.55)*12.57:P.face;
+  var drop=P.fall>0?-Math.pow(1.1-P.fall,2)*14:0;m.g.position.set(P.x,drop,P.z);m.g.rotation.y=P.spin>0?P.face+(1-P.spin/.55)*12.57:P.face;
   var moving=Math.abs(P.walk-(P.lastWalk||0))>.001;P.lastWalk=P.walk;
   var s=moving?Math.sin(P.walk)*.65:0;m.legs[0].rotation.x=s;m.legs[1].rotation.x=-s;m.arms[0].rotation.x=-s*.7;
   var melee=byId(CLASSES,H.cls).kind==='melee',sw=Math.sin(P.swing*Math.PI);
@@ -186,7 +190,7 @@ function updateCamera(dt,t){
   m.g.traverse(function(o){});
   if(first){
     var bob=moving?Math.sin(P.walk*2)*.05:0;
-    camera.position.set(P.x,m.eye+bob,P.z);camera.lookAt(P.x+fx*5,m.eye-.35,P.z+fz*5);
+    camera.position.set(P.x,m.eye+bob+drop,P.z);camera.lookAt(P.x+fx*5,m.eye-.35+drop*1.3,P.z+fz*5);
   }else{
     var indoors=L.type!=='maze'&&L.type!=='town',back=indoors?5:L.type==='town'?6.5:3,hi=indoors?10:L.type==='town'?10:9.4;
     camera.position.set(P.x-fx*back,hi,P.z-fz*back);camera.lookAt(P.x+fx*1.4,.8,P.z+fz*1.4);
@@ -208,9 +212,10 @@ function drawMap(){
   var W=L.W,px=tileOf(P.x),pz=tileOf(P.z),rad=3+(byId(RACES,H.race).sight||0);
   for(var y=Math.max(0,pz-rad);y<=Math.min(W-1,pz+rad);y++)for(var x=Math.max(0,px-rad);x<=Math.min(W-1,px+rad);x++)L.seen[y*W+x]=1;
   var s=mapC.width/W;mapX.clearRect(0,0,mapC.width,mapC.height);
-  for(y=0;y<W;y++)for(x=0;x<W;x++){if(!L.seen[y*W+x])continue;mapX.fillStyle=L.g[y][x]?'#3a2e20':'#a8966e';mapX.fillRect(x*s,y*s,s+.6,s+.6);}
+  for(y=0;y<W;y++)for(x=0;x<W;x++){if(!L.seen[y*W+x])continue;mapX.fillStyle=L.g[y][x]?(L.type==='sky'?'#141a3a':'#3a2e20'):'#a8966e';mapX.fillRect(x*s,y*s,s+.6,s+.6);}
   function dot(wx,wz,c,r){if(!L.seen[tileOf(wz)*W+tileOf(wx)])return;mapX.fillStyle=c;mapX.beginPath();mapX.arc(wx/T*s,wz/T*s,r*s,0,7);mapX.fill();}
   L.chests.forEach(function(c){if(!c.open)dot(c.x,c.z,'#d88a20',.55);});
+  if(L.shards){L.shards.forEach(function(s){dot(s.x,s.z,'#ffd020',.7);});dot(L.gate.x,L.gate.z,'#40c0ff',.9);}
   if(L.stairs)dot(L.stairs.x,L.stairs.z,'#d8a040',.8);if(L.portal)dot(L.portal.x,L.portal.z,L.key?'#10c0b0':'#777',.9);
   L.drops.forEach(function(d){dot(d.x,d.z,'#c060d0',.35);});if(L.type==='town')L.triggers.forEach(function(g){dot(g.x,g.z+.5,'#10a090',.7);});
   if(L.keyObj)dot(L.keyObj.x,L.keyObj.z,'#ffc000',.75);
@@ -225,7 +230,7 @@ function updateHud(){
   $('#xpf').style.width=clamp(H.xp/xpNeed()*100,0,100)+'%';
   var mz=L.type==='maze';
   $('#coins').textContent=H.coins;$('#zone').textContent=L.theme.n;$('#floor').textContent=mz?'Floor '+H.floor:'';
-  $('#goal').textContent=!mz?(L.type==='town'?'Gate to floor '+H.floor+' lies north':''):L.key?'🌀 Find the portal':L.boss?'👑 Defeat '+L.boss.d.n:'🗝️ Find the key';
+  $('#goal').textContent=L.type==='sky'?(L.shards.length?'⭐ Star shards '+(SHARDS-L.shards.length)+'/'+SHARDS:'☁️ Find the sky gate'):!mz?(L.type==='town'?'Gate to floor '+H.floor+' lies north':''):L.key?'🌀 Find the portal':L.boss?'👑 Defeat '+L.boss.d.n:'🗝️ Find the key';
   $('#bagn').textContent=H.bag.length+'/'+bagCap();
   $('#potn').textContent=H.potions;$('#spcI').textContent=C.spe;$('#atkI').textContent=C.atk;
   $('#spc').style.setProperty('--cd',P.spcd>0?Math.round(P.spcd/P.spcdMax*360)+'deg':'0deg');

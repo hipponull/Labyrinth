@@ -57,6 +57,7 @@ function hatModel(id,color){
   else if(id==='hood'){mesh(geo('hood2',function(){return new THREE.SphereGeometry(.42,12,8,0,6.283,0,Math.PI/2.2);}),shade(color,.55),0,-.22,.04,g);cone(.2,.4,shade(color,.55),0,-.14,.36,g,7).rotation.x=2.1;}
   else if(id==='horns'){mesh(geo('helm2',function(){return new THREE.SphereGeometry(.39,12,8,0,6.283,0,Math.PI/2.1);}),0x808896,0,-.2,0,g);[-1,1].forEach(function(k){var h=cone(.09,.45,0xe8dcc0,k*.44,.08,0,g,6);h.rotation.z=-k*.8;});}
   else if(id==='circlet'){var r=ring(.33,.028,0xd8e0ec,0,-.08,0,g,true);r.rotation.x=Math.PI/2;ball(.055,0x5ad8ff,0,-.07,-.34,g,true);}
+  else if(id==='victor'){cyl(.31,.29,.14,0xe0b040,0,.07,0,g,12);for(var v=0;v<8;v++){var va=v/8*6.283,tall=v%2?.2:.38;cone(.07,tall,0xf0c850,Math.cos(va)*.27,.14+tall/2,Math.sin(va)*.27,g,5);ball(.04,v%2?0x60d0ff:0xfff0b0,Math.cos(va)*.31,v%2?.08:.53,Math.sin(va)*.31,g,true);}ball(.07,0xff3040,0,.08,-.31,g,true);glow(0xffd860,1.3,0,.3,0,g,.45);}
   return g;
 }
 
