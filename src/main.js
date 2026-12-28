@@ -197,7 +197,7 @@ function updateCamera(dt,t){
     var indoors=L.type!=='maze'&&L.type!=='town',back=indoors?5:L.type==='town'?6.5:3,hi=indoors?10:L.type==='town'?10:9.4;
     camera.position.set(P.x-fx*back,hi,P.z-fz*back);camera.lookAt(P.x+fx*1.4,.8,P.z+fz*1.4);
   }
-  if(L.type==='maze')cutWalls(dt,first?null:{x:fx,z:fz});
+  if(L.type==='maze')cutWalls(first?null:{x:fx,z:fz});
   lamp.position.set(P.x,3.2,P.z);
   lamp.intensity=(L.type==='maze'?1.05:L.type==='town'?.5:.6)*(1+Math.sin(t*11)*.04+Math.sin(t*23.7)*.03); /* torch flicker */
   if(vm){

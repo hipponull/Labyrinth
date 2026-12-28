@@ -168,7 +168,7 @@ body.mini #toast{top:calc(env(safe-area-inset-top) + 64px);font-size:14px;paddin
 'use strict';
 if(!window.THREE){document.getElementById('loading').textContent='The 3D engine could not load. Reload the page.';return;}
 /* ---------- data ---------- */
-var VERSION='2026.12.28-e';
+var VERSION='2026.12.28-f';
 var SKEY='labyrinth-save-v1';
 var T=4, WH=3.2;                       /* maze tile size, wall height */
 
@@ -739,7 +739,16 @@ function buildMaze(){
     mx.makeTranslation(mid(w[0]),WH+.14,mid(w[1]));cap.setMatrixAt(i,mx);col.setHex(th.top).multiplyScalar(.66+r()*.12);cap.setColorAt(i,col);
   });
   body.frustumCulled=cap.frustumCulled=false;world.add(body);world.add(cap);
-  L.walls=walls.map(function(w){return {x:mid(w[0]),z:mid(w[1]),k:w[1]*m.W+w[0],h:WH};});L.wallBody=body;L.wallCap=cap;L.deco={};L.snap=true;
+  /* see-through twins of the walls, empty until a wall gets between the camera and the hero */
+  var ghost=new THREE.InstancedMesh(body.geometry,new THREE.MeshPhongMaterial({color:0xffffff,map:stoneTex(),shininess:4,specular:0x111111,transparent:true,opacity:.28,depthWrite:false}),walls.length);
+  var ghostCap=new THREE.InstancedMesh(cap.geometry,new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.32,depthWrite:false}),walls.length);
+  var none=new THREE.Matrix4().makeScale(0,0,0);
+  L.walls=walls.map(function(w,i){
+    ghost.setMatrixAt(i,none);ghostCap.setMatrixAt(i,none);
+    body.getColorAt(i,col);ghost.setColorAt(i,col);cap.getColorAt(i,col);ghostCap.setColorAt(i,col);
+    return {x:mid(w[0]),z:mid(w[1]),k:w[1]*m.W+w[0],see:false};});
+  ghost.frustumCulled=ghostCap.frustumCulled=false;world.add(ghost);world.add(ghostCap);
+  L.wallSets=[[body,ghost,WH/2],[cap,ghostCap,WH+.14]];L.deco={};
   decorate(th,m);
   /* portal */
   var ex=mid(m.exit[0]),ez=mid(m.exit[1]),pg=grp(ex,0,ez,world);
@@ -774,22 +783,20 @@ function buildMaze(){
   if(run){P.x=run.x;P.z=run.z;P.yaw=run.yaw;P.hp=Math.min(run.hp,maxHp());(run.drops||[]).forEach(function(d){addDrop(d[0],d[1],d[2]);});}
   if(!run||blocked(P.x,P.z,.5)){P.x=mid(1);P.z=mid(2);P.yaw=-Math.PI/2;P.hp=run?P.hp:maxHp();}
 }
-/* walls between the camera and the hero drop to a low stone footing, so the floor stays in view.
-   f is the camera's forward direction, or null in first person (nothing is cut). */
-var cutM=new THREE.Matrix4(),cutS=new THREE.Matrix4();
-function cutWalls(dt,f){
-  var changed=false,k=L.snap?1:Math.min(1,dt*10);L.snap=false;
+/* walls between the camera and the hero turn partly see-through: each swaps to its ghost twin.
+   f is the camera's forward direction, or null in first person (all solid). */
+var cutM=new THREE.Matrix4(),cutNone=new THREE.Matrix4().makeScale(0,0,0);
+function cutWalls(f){
+  var changed=false;
   L.walls.forEach(function(w,i){
     var dx=w.x-P.x,dz=w.z-P.z,along=f?dx*f.x+dz*f.z:0,side=f?Math.abs(dx*f.z-dz*f.x):0;
-    var want=along<-1&&along>-16&&side<10?.35:WH;
-    if(w.h===want)return;
-    w.h+=(want-w.h)*k;if(Math.abs(want-w.h)<.02)w.h=want;changed=true;
-    cutM.makeTranslation(w.x,w.h/2,w.z);cutM.multiply(cutS.makeScale(1,w.h/WH,1));L.wallBody.setMatrixAt(i,cutM);
-    var full=w.h>WH-.05;
-    cutM.makeTranslation(w.x,w.h+.14,w.z);if(!full)cutM.multiply(cutS.makeScale(0,0,0));L.wallCap.setMatrixAt(i,cutM);
-    if(L.deco[w.k])L.deco[w.k].visible=full;
+    var see=along<-1&&along>-16&&side<10;
+    if(w.see===see)return;
+    w.see=see;changed=true;
+    L.wallSets.forEach(function(set){cutM.makeTranslation(w.x,set[2],w.z);set[0].setMatrixAt(i,see?cutNone:cutM);set[1].setMatrixAt(i,see?cutM:cutNone);});
+    if(L.deco[w.k])L.deco[w.k].visible=!see;
   });
-  if(changed){L.wallBody.instanceMatrix.needsUpdate=true;L.wallCap.instanceMatrix.needsUpdate=true;}
+  if(changed)L.wallSets.forEach(function(set){set[0].instanceMatrix.needsUpdate=set[1].instanceMatrix.needsUpdate=true;});
 }
 function glowBar(){
   var g=new THREE.Group(),bg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x201828,depthTest:false,fog:false})),fg=new THREE.Sprite(new THREE.SpriteMaterial({color:0xff5d73,depthTest:false,fog:false}));
@@ -1472,7 +1479,7 @@ function updateCamera(dt,t){
     var indoors=L.type!=='maze'&&L.type!=='town',back=indoors?5:L.type==='town'?6.5:3,hi=indoors?10:L.type==='town'?10:9.4;
     camera.position.set(P.x-fx*back,hi,P.z-fz*back);camera.lookAt(P.x+fx*1.4,.8,P.z+fz*1.4);
   }
-  if(L.type==='maze')cutWalls(dt,first?null:{x:fx,z:fz});
+  if(L.type==='maze')cutWalls(first?null:{x:fx,z:fz});
   lamp.position.set(P.x,3.2,P.z);
   lamp.intensity=(L.type==='maze'?1.05:L.type==='town'?.5:.6)*(1+Math.sin(t*11)*.04+Math.sin(t*23.7)*.03); /* torch flicker */
   if(vm){
