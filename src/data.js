@@ -5,65 +5,89 @@ var T=4, WH=3.2;                       /* maze tile size, wall height */
 
 var RACES=[
  {id:'human',n:'Human',e:'🧑',perk:'Quick learner: +20% XP',skin:0xf2c29a,h:1,w:1,xp:1.2},
- {id:'elf',n:'Elf',e:'🧝',perk:'Keen eyes: sees more of the map',skin:0xf6d7b0,h:1.1,w:.9,sight:2},
- {id:'dwarf',n:'Dwarf',e:'⛏️',perk:'Sturdy: +30 health',skin:0xe8ab82,h:.8,w:1.2,hp:30},
- {id:'halfling',n:'Halfling',e:'🥧',perk:'Lucky pockets: +30% coins',skin:0xf0bd92,h:.72,w:.95,coin:1.3},
- {id:'catfolk',n:'Catfolk',e:'🐱',perk:'Nimble paws: runs faster',skin:0xe8a04a,h:.95,w:.95,spd:1.15},
- {id:'frogfolk',n:'Frogfolk',e:'🐸',perk:'Springy: special recharges faster',skin:0x6fcf6a,h:.85,w:1.05,cd:.7},
- {id:'mushling',n:'Mushling',e:'🍄',perk:'Spore nap: slowly heals',skin:0xf6ead2,h:.82,w:1,regen:1.6},
- {id:'dragonkin',n:'Dragonkin',e:'🐲',perk:'Hot temper: +20% damage',skin:0xc85a7a,h:1.05,w:1.1,dmg:1.2}
+ {id:'gnome',n:'Gnome',e:'🔧',perk:'Clever: special recharges faster, smaller pack',skin:0xf0bd92,h:.68,w:.95,cd:.7,bag:-2},
+ {id:'dwarf',n:'Dwarf',e:'⛏️',perk:'Sturdy: +30 health, bigger pack',skin:0xe8ab82,h:.8,w:1.2,hp:30,bag:3},
+ {id:'ogre',n:'Ogre',e:'🪨',perk:'Huge: +40 health, hits hard, huge pack, a bit slow',skin:0xb8a878,h:1.25,w:1.4,hp:40,dmg:1.15,bag:6,spd:.9},
+ {id:'orc',n:'Orc',e:'🪓',perk:'Fierce: +20% damage',skin:0x6f9a58,h:1.08,w:1.18,dmg:1.2},
+ {id:'elf',n:'Elf',e:'🧝',perk:'Keen: faster on foot, sees more of the map',skin:0xf6d7b0,h:1.1,w:.9,sight:2,spd:1.1},
+ {id:'darkelf',n:'Dark elf',e:'🌙',perk:'Swift hands: attacks faster',skin:0x7a6a9a,h:1.08,w:.9,haste:.82,sight:1}
 ];
 
 var CLASSES=[
- {id:'knight',n:'Knight',e:'🛡️',d:'Big sword, tough armour',hp:130,dmg:22,cool:.5,range:2.9,spd:6.2,kind:'melee',sp:'Whirlwind',spe:'🌀',spd2:'Spin and bonk everything nearby',spcd:6},
- {id:'wizard',n:'Wizard',e:'🧙',d:'Zaps sparkles from afar',hp:80,dmg:20,cool:.6,range:13,spd:6.2,kind:'bolt',shot:0x9a7aff,sp:'Glitter Nova',spe:'✨',spd2:'Burst that freezes monsters',spcd:9},
- {id:'ranger',n:'Ranger',e:'🏹',d:'Quick arrows',hp:95,dmg:16,cool:.42,range:14,spd:6.8,kind:'bolt',shot:0xd8b070,sp:'Arrow Fan',spe:'🎯',spd2:'Seven arrows at once',spcd:6},
- {id:'rogue',n:'Rogue',e:'🗡️',d:'Very fast daggers',hp:95,dmg:13,cool:.24,range:2.5,spd:7.4,kind:'melee',sp:'Shadow Dash',spe:'💨',spd2:'Zoom through monsters',spcd:4},
- {id:'bard',n:'Bard',e:'🎵',d:'Fights with loud notes',hp:100,dmg:15,cool:.45,range:11,spd:6.5,kind:'bolt',shot:0xff7ac0,sp:'Lullaby',spe:'💤',spd2:'Sends monsters to sleep',spcd:11},
- {id:'baker',n:'Baker',e:'🧁',d:'Rolling pin and pies',hp:115,dmg:19,cool:.52,range:2.8,spd:6.2,kind:'melee',sp:'Pie Party',spe:'🥧',spd2:'Heals you and splats monsters',spcd:10}
+ {id:'knight',n:'Knight',e:'🛡️',atk:'⚔️',d:'Big sword, tough armour',hp:130,dmg:22,cool:.5,range:2.9,spd:6.2,kind:'melee',sp:'Whirlwind',spe:'🌀',spd2:'Spin and strike everything nearby',spcd:6},
+ {id:'wizard',n:'Wizard',e:'🧙',atk:'🪄',d:'Arcane bolts from afar',hp:80,dmg:20,cool:.6,range:13,spd:6.2,kind:'bolt',shot:0x9a7aff,sp:'Frost Nova',spe:'❄️',spd2:'Burst that freezes monsters',spcd:9},
+ {id:'ranger',n:'Ranger',e:'🏹',atk:'🏹',d:'Quick arrows',hp:95,dmg:16,cool:.42,range:14,spd:6.8,kind:'bolt',shot:0xd8b070,sp:'Arrow Fan',spe:'🎯',spd2:'Seven arrows at once',spcd:6},
+ {id:'rogue',n:'Rogue',e:'🗡️',atk:'🗡️',d:'Very fast daggers',hp:95,dmg:13,cool:.24,range:2.5,spd:7.4,kind:'melee',sp:'Shadow Dash',spe:'💨',spd2:'Rush through monsters',spcd:4},
+ {id:'bard',n:'Bard',e:'🎵',atk:'🎵',d:'Fights with spell songs',hp:100,dmg:15,cool:.45,range:11,spd:6.5,kind:'bolt',shot:0x7ad8c0,sp:'Lullaby',spe:'💤',spd2:'Sends monsters to sleep',spcd:11},
+ {id:'cleric',n:'Cleric',e:'✨',atk:'🔨',d:'Mace and healing prayers',hp:115,dmg:19,cool:.52,range:2.8,spd:6.2,kind:'melee',sp:'Healing Light',spe:'🌟',spd2:'Heals you and burns nearby monsters',spcd:10}
 ];
 
 var COLORS=[0xd9485f,0xf08c2e,0xf2c53d,0x3fae6a,0x2fa7c9,0x4a6ee0,0x8a5ad9,0xe66bb0,0x8a6a4a,0x3a3f55];
 
 var HATS=[
- {id:'',n:'Class hat',e:'🎩',cost:0},
- {id:'crown',n:'Tiny Crown',e:'👑',cost:250},
- {id:'duck',n:'Head Duck',e:'🦆',cost:120},
- {id:'cake',n:'Birthday Cake',e:'🎂',cost:180},
- {id:'leaf',n:'Lucky Sprout',e:'🌱',cost:60},
- {id:'halo',n:'Wobbly Halo',e:'😇',cost:320},
- {id:'party',n:'Party Cone',e:'🥳',cost:90},
- {id:'teapot',n:'Teapot Helm',e:'🫖',cost:400}
+ {id:'',n:'Class headgear',e:'🎩',cost:0},
+ {id:'cap',n:'Feathered Cap',e:'🪶',cost:90},
+ {id:'hood',n:'Travelling Hood',e:'🧥',cost:120},
+ {id:'horns',n:'Horned Helm',e:'🐂',cost:220},
+ {id:'circlet',n:'Silver Circlet',e:'💍',cost:320},
+ {id:'crown',n:'Old Crown',e:'👑',cost:500}
 ];
 
+/* legends for the journal: they take no pack space */
 var RELICS=[
- ['🧦','The Other Sock'],['🥄','Spoon of Mild Destiny'],['🔔','Bell that Burps'],['🪶','Ticklish Quill'],['🧀','Ancient Cheese'],['🐚','Shell of Small Gossip'],
- ['🗝️','Key to Nothing'],['🕯️','Candle that Hums'],['🍪','Never-Crumbs Cookie'],['🎲','Seven-ish Die'],['🧸','Brave Button Bear'],['🪞','Compliment Mirror'],
- ['🫙','Jar of Giggles'],['🥾','Left Boot of Haste'],['🌰','Acorn of Patience'],['🧵','Endless Thread'],['🐌','Golden Snail Trail'],['🌙','Pocket Moon'],
- ['🪄','Retired Wand'],['🍯','Dragon Honey'],['📯','Horn of Lunchtime'],['💎','Suspiciously Big Gem'],['🏺','Urn of Odd Smells'],['👑',"Goose King's Crown"]
+ ['🗡️','Blade of the First Warden'],['🛡️','Shield of Emberfall'],['📜','Map of the Under-Roads'],['🔔','The Silent Bell'],['🪶','Gryphon Quill'],['🐚','Tide Caller'],
+ ['🗝️','Key of the Ninth Door'],['🕯️','Everburning Candle'],['🎲','Gambler\'s Bone'],['🪞','Mirror of Far Sight'],['🫙','Bottled Storm'],['🥾','Boots of the Courier'],
+ ['🌰','Seed of the Elder Tree'],['🌙','Moonstone Shard'],['🪄','Broken Wand of Ysolde'],['🍯','Mead of the Old Kings'],['📯','Horn of the Watch'],['💎','Heart of the Mountain'],
+ ['🏺','Urn of Ancestors'],['📕','The Black Ledger'],['🧿','Warding Eye'],['⚒️','Hammer of Durn'],['🐉','Wyrm\'s Tooth'],['🐂',"The Minotaur's Ring"]
 ];
+
+/* things that fill your pack and sell for gold: name, icon, value, kind, rarity */
+var ITEMS=[
+ ['Copper goblet','🏆',10,'metal',0],['Dented helm','⛑️',12,'metal',0],['Old coins','🪙',8,'metal',0],['Wolf fang','🦷',9,'curio',0],['Bat wing','🦇',7,'curio',0],['Glowcap','🍄',11,'curio',0],['Quartz shard','🔹',14,'gem',0],
+ ['Silver ring','💍',30,'metal',1],['Amber bead','🟠',28,'gem',1],['Spell scroll','📜',35,'curio',1],['Carved idol','🗿',40,'curio',1],['Silver dagger','🔪',38,'metal',1],
+ ['Ruby','🔴',90,'gem',2],['Gold chalice','🏆',100,'metal',2],['Dragon scale','🐲',110,'curio',2],['Sapphire','🔷',95,'gem',2],['Ancient crown','👑',200,'metal',2]
+];
+var BAG_BASE=10, STASH_MAX=300;
+function rollItem(rarity){var l=[];ITEMS.forEach(function(t,i){if(t[4]===rarity)l.push(i);});return l[Math.floor(Math.random()*l.length)];}
+function rarityFor(floor){var r=Math.random(),deep=Math.min(.2,floor*.015);return r<.06+deep*.6?2:r<.34+deep?1:0;}
 
 var THEMES=[
- {n:'Hedge Maze',wall:0x3f9a52,wall2:0x52b060,top:0x7ed06a,floor:0xc9b27a,floor2:0xbda46c,sky:0x9fd8ff,fog:0xcfeadf,far:52,light:.95,glow:0xfff2a0,deco:'flower',root:50,mode:[0,2,4,7,9]},
- {n:'Crystal Caverns',wall:0x4a3f72,wall2:0x5a4c8a,top:0x8a74c8,floor:0x3a3456,floor2:0x332e4c,sky:0x140c2a,fog:0x241844,far:40,light:.62,glow:0x7ae8ff,deco:'crystal',root:45,mode:[0,3,5,7,10]},
- {n:'Candy Catacombs',wall:0xf08ab8,wall2:0xffa6cc,top:0xfff4f8,floor:0xf6dcae,floor2:0xecca94,sky:0xffd8ee,fog:0xffe6f2,far:50,light:.9,glow:0xff7ad0,deco:'candy',root:53,mode:[0,2,4,6,7,11]},
- {n:'Mushroom Grotto',wall:0x6a5442,wall2:0x7c6450,top:0x8fae5a,floor:0x4f6a4a,floor2:0x466042,sky:0x102a26,fog:0x1c403a,far:38,light:.66,glow:0x8affb0,deco:'shroom',root:48,mode:[0,2,3,7,9]},
- {n:'Moonlit Library',wall:0x5a3a2e,wall2:0x6e4838,top:0xc89a50,floor:0x34406a,floor2:0x2e395e,sky:0x0c1234,fog:0x18224e,far:42,light:.66,glow:0xffd870,deco:'books',root:43,mode:[0,2,3,5,7,10]},
- {n:'Dragon Bakery',wall:0x8a4432,wall2:0x9c5440,top:0xf0b25a,floor:0x5a4048,floor2:0x503840,sky:0x2a0e0a,fog:0x4a1e12,far:42,light:.72,glow:0xff9a3a,deco:'lava',root:47,mode:[0,1,4,5,7,8]}
+ {n:'Hedge Maze',wall:0x2f6e40,wall2:0x3a7a48,top:0x5c9a50,floor:0xb09a68,floor2:0xa48e5e,sky:0x8ab8d8,fog:0xa8c4bc,far:52,light:.85,glow:0xffd880,deco:'flower',root:50,mode:[0,2,3,7,9]},
+ {n:'Crystal Caverns',wall:0x3f3660,wall2:0x4c4274,top:0x6e5c9c,floor:0x3a3456,floor2:0x332e4c,sky:0x100a22,fog:0x1c1436,far:40,light:.62,glow:0x7ae8ff,deco:'crystal',root:45,mode:[0,3,5,7,10]},
+ {n:'Sunken Crypt',wall:0x5a6468,wall2:0x687276,top:0x7a8a78,floor:0x4a4e52,floor2:0x42464a,sky:0x0a1014,fog:0x1a262a,far:40,light:.7,glow:0xa0ffc0,deco:'bones',root:43,mode:[0,2,3,7,8]},
+ {n:'Mushroom Grotto',wall:0x5a4636,wall2:0x6a5442,top:0x6e8a46,floor:0x44603f,floor2:0x3c5638,sky:0x0c201c,fog:0x17322c,far:38,light:.66,glow:0x8affb0,deco:'shroom',root:48,mode:[0,2,3,7,9]},
+ {n:'Moonlit Library',wall:0x4c3128,wall2:0x5c3c30,top:0x9a7a40,floor:0x2e385a,floor2:0x283250,sky:0x0a102c,fog:0x141c40,far:42,light:.66,glow:0xffd870,deco:'books',root:43,mode:[0,2,3,5,7,10]},
+ {n:'Ember Depths',wall:0x6a3428,wall2:0x7a3e30,top:0xa8602e,floor:0x4a3438,floor2:0x402e32,sky:0x1e0a08,fog:0x3a160e,far:42,light:.72,glow:0xff9a3a,deco:'lava',root:41,mode:[0,1,4,5,7,8]}
 ];
+var PLACES={
+ town:{n:'Hollowford',root:50,mode:[0,2,4,7,9],spb:.34},
+ tav0:{n:'The Rusty Tankard',root:55,mode:[0,2,3,5,7,9,10],spb:.24},
+ tav1:{n:'The Black Drake',root:48,mode:[0,2,3,5,7,8,10],spb:.3},
+ home:{n:'Your home',root:53,mode:[0,2,4,7,9],spb:.42}
+};
+var TAVERNS={
+ tav0:{keeper:'Bram',likes:'metal',race:'dwarf',color:0x8a6a4a,
+  greet:'Boots off the table and you\'re welcome here. What can I get you?',
+  self:['Thirty years I swung a pick under this town. Now I swing a mop.','I pay over the odds for good metal. My brother has a forge.','That crown in the window? Not real. Don\'t tell anyone.'],
+  rumour:['The maze rearranges itself once you beat a floor. Nobody draws maps twice.','A chest that sits too quietly may have teeth.','Every third floor something big holds the key. Eat first.','Monsters wind up before they strike. Step back and they hit air.','Miners swear there\'s a crown down deep worth a year\'s wages.']},
+ tav1:{keeper:'Vexa',likes:'gem',race:'darkelf',color:0x3a3f55,
+  greet:'Sit where you like. The corner table is taken, even when it looks empty.',
+  self:['I came up from the deep roads and never went back. The beer is worse here. The company is better.','Gems, I pay well for. Don\'t ask where they go.','I was a sellsword once. Ask me again after closing.'],
+  rumour:['The Ember Depths lie below the library. Bring potions.','A sleeping monster wakes if you hit it again. Make the first blow count.','Sharpen your weapon before armour, if you ask me.','Some say the Minotaur was a gardener who got lost.','Old legends turn up in chests. Your journal remembers them.']}
+};
 
 /* hp/dmg are floor-1 values */
 var MOBS={
- jelly:{n:'Giggly Jelly',hp:40,dmg:8,spd:2.6,xp:10,coin:6,col:0x6ae0a0},
- shroom:{n:'Grumpy Mushroom',hp:60,dmg:10,spd:2.1,xp:14,coin:8,col:0xe0504a},
- bat:{n:'Puffbat',hp:30,dmg:6,spd:4.4,xp:11,coin:6,col:0x7a5ab0},
- goblin:{n:'Sock Goblin',hp:50,dmg:9,spd:3.8,xp:15,coin:14,col:0x8ac040},
- ghost:{n:'Shy Ghost',hp:45,dmg:9,spd:3,xp:15,coin:9,col:0xe8f0ff},
- teapot:{n:'Angry Teapot',hp:55,dmg:8,spd:1.8,xp:18,coin:12,col:0x5ab0e0,shoot:true},
- mimic:{n:'Toothy Chest',hp:90,dmg:13,spd:3.2,xp:30,coin:45,col:0xa06a30},
- goose:{n:'Sir Honksalot',hp:260,dmg:14,spd:3.6,xp:90,coin:120,col:0xf4f4f4,boss:true},
- king:{n:'King Wobble',hp:300,dmg:16,spd:2.6,xp:100,coin:140,col:0xc070ff,boss:true},
- dragon:{n:'Baker Dragon',hp:340,dmg:14,spd:2.8,xp:130,coin:180,col:0xe8603a,boss:true,shoot:true}
+ slime:{n:'Cave Slime',hp:40,dmg:8,spd:2.6,xp:10,coin:4,col:0x5ac08a},
+ fungus:{n:'Fungus Brute',hp:60,dmg:10,spd:2.1,xp:14,coin:5,col:0x9a4a44},
+ bat:{n:'Giant Bat',hp:30,dmg:6,spd:4.4,xp:11,coin:4,col:0x5a4878},
+ goblin:{n:'Goblin',hp:50,dmg:9,spd:3.8,xp:15,coin:9,col:0x78a038},
+ wraith:{n:'Wraith',hp:45,dmg:9,spd:3,xp:15,coin:6,col:0x8a9ab8},
+ imp:{n:'Fire Imp',hp:55,dmg:8,spd:2.4,xp:18,coin:8,col:0xc0442a,shoot:true},
+ mimic:{n:'Mimic',hp:90,dmg:13,spd:3.2,xp:30,coin:30,col:0x8a5a2a},
+ minotaur:{n:'The Minotaur',hp:280,dmg:15,spd:3.4,xp:90,coin:80,col:0x7a4a30,boss:true},
+ ooze:{n:'Ooze Lord',hp:300,dmg:16,spd:2.6,xp:100,coin:90,col:0x8a58c0,boss:true},
+ dragon:{n:'Young Dragon',hp:340,dmg:14,spd:2.8,xp:130,coin:130,col:0xa83a2a,boss:true,shoot:true}
 };
 
 function clamp(v,a,b){return v<a?a:v>b?b:v;}

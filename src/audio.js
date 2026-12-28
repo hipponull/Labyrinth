@@ -1,5 +1,5 @@
 /* ---------- sound: everything is synthesised, so it works offline ---------- */
-var AC=null,master,musicBus,sfxBus,verb,musicTimer=0,nextT=0,step=0,mood={theme:0,fight:false},noiseBuf;
+var AC=null,master,musicBus,sfxBus,verb,musicTimer=0,nextT=0,step=0,mood={th:null,fight:false},noiseBuf;
 
 function audio(){
   try{
@@ -41,7 +41,7 @@ function schedule(){
   if(!AC||AC.state!=='running')return;
   if(nextT<AC.currentTime)nextT=AC.currentTime+.05;
   while(nextT<AC.currentTime+.35){
-    var th=THEMES[mood.theme],bar=step%16,chord=PROG[Math.floor(step/16)%PROG.length],t=nextT,spb=mood.fight?.23:.34;
+    var th=mood.th||PLACES.town,bar=step%16,chord=PROG[Math.floor(step/16)%PROG.length],t=nextT,spb=mood.fight?.23:(th.spb||.34);
     if(SAVE.opt.music){
       if(bar===0){
         [0,2,4,6].forEach(function(o,i){
@@ -90,7 +90,8 @@ var SFX={
   chest:function(){[523,659,784,1047,1319].forEach(function(f,i){beep(f,i*.08,.28,'triangle',.14);});},
   level:function(){[392,523,659,784,1047].forEach(function(f,i){beep(f,i*.1,.35,'square',.07);});},
   heal:function(){[660,880,1100].forEach(function(f,i){beep(f,i*.09,.3,'sine',.13);});},
-  honk:function(){beep(330,0,.18,'sawtooth',.12,300);beep(247,.2,.3,'sawtooth',.14,230);},
+  roar:function(){beep(140,0,.5,'sawtooth',.16,60);beep(95,.05,.5,'square',.08,45);},
+  door:function(){beep(150,0,.1,'triangle',.18,90);beep(110,.11,.14,'triangle',.14,70);},
   special:function(){beep(220,0,.45,'sawtooth',.09,880);beep(440,.05,.4,'triangle',.12,1320);}
 };
 document.addEventListener('visibilitychange',function(){if(!AC)return;if(document.hidden)AC.suspend();else AC.resume();});

@@ -1,6 +1,6 @@
-# Whimsy Labyrinth
+# The Labyrinth
 
-A first/third-person maze game with silly monsters, treasure and ambient fantasy music.
+A first/third-person maze game with a town, taverns, loot and ambient fantasy music.
 Runs as an installable, offline web app. Three.js r128, no other dependencies.
 
 **Play:** https://hipponull.github.io/Labyrinth/ (iPad/iPhone: Share, then Add to Home Screen)

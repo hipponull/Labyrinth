@@ -22,15 +22,16 @@ $('#atk').addEventListener('pointerdown',function(e){e.preventDefault();if(!paus
 ['pointerup','pointercancel','pointerleave'].forEach(function(n){$('#atk').addEventListener(n,function(){atkHeld=false;});});
 $('#spc').addEventListener('pointerdown',function(e){e.preventDefault();if(!paused){audio();special();}});
 $('#pot').addEventListener('click',function(){if(!paused){audio();drink();}});
-$('#bShop').addEventListener('click',function(){if(!paused){audio();panelShop();}});
+$('#bUse').addEventListener('click',function(){if(!paused&&L.spot){audio();L.spot.fn();}});
+$('#bBag').addEventListener('click',function(){if(!paused){audio();panelBag();}});
 $('#bMenu').addEventListener('click',function(){if(!paused){audio();save();panelMenu();}});
 $('#bView').addEventListener('click',function(){if(!paused)setView(SAVE.opt.view==='first'?'third':'first');});
 $('#map').addEventListener('click',function(){$('#map').classList.toggle('big');});
 function setView(v){SAVE.opt.view=v;save();if(v==='first')P.yaw=P.face;else P.face=P.yaw;toast(v==='first'?'Seeing through your eyes':'Watching your hero');}
 window.addEventListener('keydown',function(e){
-  if(paused){if(e.code==='Escape'&&H&&L&&/menu|shop|book|wardrobe|relic/.test(panelKind))closePanel();return;}
+  if(paused){if(e.code==='Escape'&&H&&L&&/menu|shop|book|wardrobe|relic|talk|sell|bag|stash/.test(panelKind))closePanel();return;}
   keys[e.code]=true;if(/Space|Arrow/.test(e.code))e.preventDefault();if(e.repeat)return;audio();
-  if(e.code==='KeyE')special();else if(e.code==='KeyQ')drink();else if(e.code==='KeyV')$('#bView').click();else if(e.code==='KeyM')$('#map').click();else if(e.code==='Escape')$('#bMenu').click();
+  if(e.code==='KeyE')special();else if(e.code==='KeyQ')drink();else if(e.code==='KeyV')$('#bView').click();else if(e.code==='KeyM')$('#map').click();else if(e.code==='KeyF')$('#bUse').click();else if(e.code==='KeyI')$('#bBag').click();else if(e.code==='Escape')$('#bMenu').click();
 });
 window.addEventListener('keyup',function(e){keys[e.code]=false;});
 window.addEventListener('blur',releaseInput);
@@ -41,27 +42,45 @@ document.addEventListener('touchmove',function(e){if(!e.target.closest('.card'))
 function updatePlayer(dt){
   var C=byId(CLASSES,H.cls),R=byId(RACES,H.race);
   P.cool-=dt;P.spcd-=dt;P.inv-=dt;P.spin-=dt;P.swing=Math.max(0,P.swing-dt*4.5);P.faceT-=dt;
-  if(atkHeld||keys.Space)attack();
+  if(L.type==='maze'&&(atkHeld||keys.Space))attack();
   if(keys.ArrowLeft)P.yaw+=2.6*dt;if(keys.ArrowRight)P.yaw-=2.6*dt;
   if(P.aimT>0){P.aimT-=dt;P.yaw+=angDiff(P.aim,P.yaw)*Math.min(1,dt*12);}
   var ix=input.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),iy=input.y+((keys.KeyS||keys.ArrowDown)?1:0)-((keys.KeyW||keys.ArrowUp)?1:0),len=Math.hypot(ix,iy);
   if(len>1){ix/=len;iy/=len;len=1;}
   if(len>.08){
     var fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw),sp=C.spd*(R.spd||1);
-    var dx=(rx*ix-fx*iy),dz=(rz*ix-fz*iy);moveBy(P,dx*sp*dt,dz*sp*dt,.55);P.walk+=dt*sp*1.7*len;
+    var dx=(rx*ix-fx*iy),dz=(rz*ix-fz*iy);if(L.type!=='maze')sp*=1.25;moveBy(P,dx*sp*dt,dz*sp*dt,.55);P.walk+=dt*sp*1.7*len;
     if(!(P.faceT>0))P.face+=angDiff(Math.atan2(-dx,-dz),P.face)*Math.min(1,dt*12);
   }
   if(R.regen)P.hp=Math.min(maxHp(),P.hp+R.regen*dt);
-  /* chests, key, portal, snail */
+  /* doors and stairs fire once you have stepped clear of them after arriving */
+  var on=null;L.triggers.forEach(function(t){if(Math.hypot(t.x-P.x,t.z-P.z)<t.r)on=t;});
+  if(!on)L.armed=true;else if(L.armed){L.armed=false;on.go();return;}
+  var near=null;L.spots.forEach(function(s){if(Math.hypot(s.x-P.x,s.z-P.z)<s.r)near=s;});
+  L.spot=near;var ub=$('#bUse');ub.hidden=!near;if(near&&ub.textContent!==near.label)ub.textContent=near.label;
+  if(L.type!=='maze')return;
   L.chests.forEach(function(c){if(!c.open&&Math.hypot(c.x-P.x,c.z-P.z)<1.9)openChest(c);});
-  if(L.keyObj&&Math.hypot(L.keyObj.x-P.x,L.keyObj.z-P.z)<1.7){world.remove(L.keyObj.g);L.keyObj=null;L.key=true;SFX.chest();burst(P.x,2,P.z,0xffd23f,24,5);toast('You found the key! Now find the portal.');save();}
+  pickUp();
+  if(L.keyObj&&Math.hypot(L.keyObj.x-P.x,L.keyObj.z-P.z)<1.7){world.remove(L.keyObj.g);L.keyObj=null;L.key=true;SFX.chest();burst(P.x,2,P.z,0xffd23f,24,5);toast('You found the key. Now find the portal.');save();}
   var pd=Math.hypot(L.portal.x-P.x,L.portal.z-P.z);
   if(pd<1.6&&L.key)clearFloor();
-  else if(pd<2.2&&!L.key&&!L.told){L.told=true;toast('The portal is asleep. It wants the key.');}
+  else if(pd<2.2&&!L.key&&!L.told){L.told=true;toast('The portal is dark. It needs the key.');}
   else if(pd>5)L.told=false;
-  $('#bShop').hidden=Math.hypot(L.snail.x-P.x,L.snail.z-P.z)>3.6;
+}
+function pickUp(){
+  var full=false;
+  for(var i=L.drops.length-1;i>=0;i--){
+    var d=L.drops[i],dist=Math.hypot(d.x-P.x,d.z-P.z);
+    if(d.held){if(dist>2.4)d.held=false;continue;}
+    if(dist>1.4)continue;
+    if(H.bag.length>=bagCap()){full=true;continue;}
+    H.bag.push(d.i);world.remove(d.g);L.drops.splice(i,1);SFX.coin();floatText(P.x,2.4,P.z,ITEMS[d.i][0],'#ffe8b0');save();
+  }
+  if(full&&!L.fullTold)toast('Your pack is full. Take loot to town, or drop something.');
+  L.fullTold=full;
 }
 function updateMobs(dt){
+  if(L.type!=='maze')return;
   L.fieldT-=dt;if(L.fieldT<=0||!L.field){L.fieldT=.35;L.field=flood(L.g,tileOf(P.x),tileOf(P.z));}
   var fight=false,dmgScale=1;
   ents.slice().forEach(function(e){
@@ -70,7 +89,7 @@ function updateMobs(dt){
     if(e.stun>0){e.stun-=dt;if(e.stun<=0)e.sleeping=false;}
     else{
       var mimic=e.t==='mimic';
-      if(vis&&dist<(mimic?3.6:11)){if(!e.aggro){e.aggro=true;if(mimic)toast('That chest has teeth!');if(e.t==='goose'){SFX.honk();toast('HONK! Sir Honksalot has the key.');}else if(d.boss)toast(d.n+' has the key!');}}
+      if(vis&&dist<(mimic?3.6:11)){if(!e.aggro){e.aggro=true;if(mimic)toast('That chest has teeth!');if(d.boss){SFX.roar();toast(d.n+' has the key.');}}}
       if(e.aggro&&dist>26)e.aggro=false;
       var reach=e.r+1.15,shooter=d.shoot&&vis&&dist<12;
       if(e.wind>0){
@@ -100,8 +119,8 @@ function updateMobs(dt){
     e.bar.scale.setScalar(SAVE.opt.view==='first'?clamp(dist/8,.3,1):1);
     /* animation */
     var g=m.g,b=m.b;g.position.set(e.x,0,e.z);g.rotation.y+=angDiff(e.yaw,g.rotation.y)*Math.min(1,dt*9);
-    var hop=(e.t==='jelly'||e.t==='king'||e.t==='mimic')&&e.aggro&&!(e.stun>0)?Math.abs(Math.sin(e.ph*6))*.45:0;
-    var float_=(e.t==='bat'||e.t==='ghost')?Math.sin(e.ph*3)*.18+.1:0;
+    var hop=(e.t==='slime'||e.t==='ooze'||e.t==='mimic')&&e.aggro&&!(e.stun>0)?Math.abs(Math.sin(e.ph*6))*.45:0;
+    var float_=(e.t==='bat'||e.t==='wraith')?Math.sin(e.ph*3)*.18+.1:0;
     b.position.y=hop+float_;
     var sq=e.wind>0?1+Math.sin((.6-e.wind)*5)*.22:1+Math.sin(e.ph*4)*.03;
     b.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));if(e.hit>0)b.scale.multiplyScalar(1.12);
@@ -138,10 +157,11 @@ function updateFx(dt,t){
     if(c.t<.6){c.vy-=14*dt;m.position.x+=c.vx*dt*.5;m.position.z+=c.vz*dt*.5;m.position.y=Math.max(.2,m.position.y+c.vy*dt);}
     else{var k=Math.min(1,dt*10);m.position.x+=(P.x-m.position.x)*k;m.position.y+=(1-m.position.y)*k;m.position.z+=(P.z-m.position.z)*k;
       if(c.t>1.1||Math.hypot(P.x-m.position.x,P.z-m.position.z)<.4){world.remove(m);coinsFx.splice(j,1);}}}
-  var po=L.portal;po.r1.rotation.z=t*(L.key?2:.2);po.r2.rotation.z=-t*(L.key?3:.3);
-  po.r1.material=mat(L.key?0x7affee:0x8a8a9a,true);po.gl.material.color.setHex(L.key?0x7affee:0x55556a);
+  var po=L.portal;
+  if(po){po.r1.rotation.z=t*(L.key?2:.2);po.r2.rotation.z=-t*(L.key?3:.3);
+    po.r1.material=mat(L.key?0x7affee:0x8a8a9a,true);po.gl.material.color.setHex(L.key?0x7affee:0x55556a);}
   if(L.keyObj){L.keyObj.g.rotation.y=t*2;L.keyObj.g.position.y=1.4+Math.sin(t*3)*.2;}
-  L.snail.g.children[0].scale.z=1.8+Math.sin(t*2)*.08;
+  L.drops.forEach(function(d,k){d.g.position.y=Math.abs(Math.sin(t*2+k))*.18;});
 }
 
 /* ---------- camera & hero animation ---------- */
@@ -159,12 +179,12 @@ function updateCamera(dt,t){
     var bob=moving?Math.sin(P.walk*2)*.05:0;
     camera.position.set(P.x,m.eye+bob,P.z);camera.lookAt(P.x+fx*5,m.eye-.35,P.z+fz*5);
   }else{
-    var back=3.0,hi=9.4;
+    var indoors=L.type!=='maze'&&L.type!=='town',back=indoors?5:L.type==='town'?6.5:3,hi=indoors?10:L.type==='town'?10:9.4;
     camera.position.set(P.x-fx*back,hi,P.z-fz*back);camera.lookAt(P.x+fx*1.4,.8,P.z+fz*1.4);
   }
-  lamp.position.set(P.x,3.2,P.z);
+  lamp.position.set(P.x,3.2,P.z);if(L.type==='town')lamp.intensity=.15;
   if(vm){
-    vm.visible=first;var w=vm.userData.w;
+    vm.visible=first&&L.type==='maze';var w=vm.userData.w;
     w.position.set(.42-(melee?sw*.45:0),-.55+(moving?Math.sin(P.walk)*.02:0)+(melee?sw*.1:0),-1.05-(melee?0:sw*.18));
     w.rotation.set(-.35-(melee?sw*1.25:sw*.3),-.2,(melee?sw*.9:0)+.08);
     w.scale.setScalar(.8);
@@ -180,7 +200,8 @@ function drawMap(){
   for(y=0;y<W;y++)for(x=0;x<W;x++){if(!L.seen[y*W+x])continue;mapX.fillStyle=L.g[y][x]?'#6a5a9a':'#f2e8d0';mapX.fillRect(x*s,y*s,s+.6,s+.6);}
   function dot(wx,wz,c,r){if(!L.seen[tileOf(wz)*W+tileOf(wx)])return;mapX.fillStyle=c;mapX.beginPath();mapX.arc(wx/T*s,wz/T*s,r*s,0,7);mapX.fill();}
   L.chests.forEach(function(c){if(!c.open)dot(c.x,c.z,'#d88a20',.55);});
-  dot(L.snail.x,L.snail.z,'#d07ac0',.6);dot(L.portal.x,L.portal.z,L.key?'#10c0b0':'#777',.9);
+  if(L.stairs)dot(L.stairs.x,L.stairs.z,'#d8a040',.8);if(L.portal)dot(L.portal.x,L.portal.z,L.key?'#10c0b0':'#777',.9);
+  L.drops.forEach(function(d){dot(d.x,d.z,'#c060d0',.35);});if(L.type==='town')L.triggers.forEach(function(g){dot(g.x,g.z+.5,'#10a090',.7);});
   if(L.keyObj)dot(L.keyObj.x,L.keyObj.z,'#ffc000',.75);
   ents.forEach(function(e){if(e.t!=='mimic'||e.aggro)dot(e.x,e.z,'#e0405a',e.d.boss?.9:.45);});
   mapX.save();mapX.translate(P.x/T*s,P.z/T*s);mapX.rotate(-(SAVE.opt.view==='first'?P.yaw:P.face));
@@ -191,9 +212,11 @@ function updateHud(){
   $('#hname').textContent=H.name;$('#hlvl').textContent='Lv '+H.level;
   $('#hpf').style.width=clamp(P.hp/mh*100,0,100)+'%';$('#hpt').textContent=Math.ceil(Math.max(0,P.hp))+' / '+mh;
   $('#xpf').style.width=clamp(H.xp/xpNeed()*100,0,100)+'%';
-  $('#coins').textContent=H.coins;$('#zone').textContent=L.theme.n;$('#floor').textContent='Floor '+H.floor;
-  $('#goal').textContent=L.key?'🌀 Find the portal':L.boss?'👑 Bonk '+L.boss.d.n:'🗝️ Find the key';
-  $('#potn').textContent=H.potions;$('#spcI').textContent=C.spe;$('#atkI').textContent=C.e==='🛡️'?'⚔️':C.e==='🧙'?'🪄':C.e;
+  var mz=L.type==='maze';
+  $('#coins').textContent=H.coins;$('#zone').textContent=L.theme.n;$('#floor').textContent=mz?'Floor '+H.floor:'';
+  $('#goal').textContent=!mz?(L.type==='town'?'Gate to floor '+H.floor+' lies north':''):L.key?'🌀 Find the portal':L.boss?'👑 Defeat '+L.boss.d.n:'🗝️ Find the key';
+  $('#bagn').textContent=H.bag.length+'/'+bagCap();
+  $('#potn').textContent=H.potions;$('#spcI').textContent=C.spe;$('#atkI').textContent=C.atk;
   $('#spc').style.setProperty('--cd',P.spcd>0?Math.round(P.spcd/P.spcdMax*360)+'deg':'0deg');
 }
 function updateFloats(dt){
@@ -221,9 +244,9 @@ function step3d(dt){
   }else mood.fight=false;
   if(!L)return;
   updateFx(dt,Tm);updateCamera(dt,Tm);updateFloats(dt);
-  hudT-=dt;if(hudT<=0){hudT=.1;updateHud();drawMap();}
+  hudT-=dt;if(hudT<=0){hudT=.1;updateHud();if(!document.body.classList.contains('indoors'))drawMap();}
   renderer.clear();renderer.render(scene,camera);
-  if(SAVE.opt.view==='first'){renderer.clearDepth();renderer.render(vmScene,vmCam);}
+  if(SAVE.opt.view==='first'&&L.type==='maze'){renderer.clearDepth();renderer.render(vmScene,vmCam);}
 }
 window.addEventListener('pagehide',function(){if(H&&L)save();});
 document.addEventListener('visibilitychange',function(){if(document.hidden){releaseInput();if(H&&L)save();}else checkUpdate();});
@@ -234,5 +257,5 @@ requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 /* for automated tests */
-if(/[?&]test\b/.test(location.search))window.__lab={step:step3d,get H(){return H;},get L(){return L;},get P(){return P;},get ents(){return ents;},get SAVE(){return SAVE;},mid:mid,attack:attack,special:special,flood:flood,hurtMob:hurtMob,genMaze:genMaze,info:function(){return renderer.info.render;}};
+if(/[?&]test\b/.test(location.search))window.__lab={step:step3d,get H(){return H;},get L(){return L;},get P(){return P;},get ents(){return ents;},get SAVE(){return SAVE;},mid:mid,enter:enter,attack:attack,special:special,flood:flood,hurtMob:hurtMob,genMaze:genMaze,info:function(){return renderer.info.render;}};
 })();
