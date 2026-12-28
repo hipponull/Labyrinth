@@ -83,7 +83,7 @@ function panelMenu(){
     '<div class="row"><span>Sound effects</span>'+btn('sfx',o.sfx?'On':'Off','chip','aria-pressed="'+o.sfx+'"')+'</div>'+
     '<div class="actions center">'+btn('bag','🎒 Pack '+H.bag.length+'/'+bagCap())+btn('book','📖 Legends')+btn('wardrobe','🎩 Headgear')+(L.type==='maze'?btn('totown','🏘️ Return to town'):'')+'</div>'+
     '<div class="actions center">'+btn('export','💾 Save to file')+btn('import','📂 Load from file')+btn('update','🔄 Check for updates')+'</div>'+
-    '<p class="note">Left thumb walks, right thumb looks around. Keys: WASD move, arrows or drag turn, Space attack, E special, Q potion, V view.</p>'+
+    '<p class="note">Walk with your left thumb, low on the screen. Drag elsewhere to look around, or twist two fingers to turn the field. Keys: WASD move, arrows or drag turn, Space attack, E special, Q potion, V view.</p>'+
     '<div class="actions">'+btn('quit','Change hero','link')+btn('resume','Resume','go')+'</div><p class="ver">Version '+VERSION+'</p>');
 }
 function panelBook(){

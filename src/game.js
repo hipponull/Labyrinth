@@ -145,7 +145,7 @@ function decorate(th,m){
     if(!faces.length||r()>.3)continue;
     var f=faces[Math.floor(r()*faces.length)],o=(r()-.5)*2.6;
     var px=mid(x)+f[0]*(T/2+.06)+(f[0]?0:o),pz=mid(y)+f[1]*(T/2+.06)+(f[1]?0:o),g=grp(px,0,pz,world);
-    g.rotation.y=Math.atan2(f[0],f[1]);
+    g.rotation.y=Math.atan2(f[0],f[1]);L.deco[y*m.W+x]=g;
     if(r()<.3){ /* lantern */
       box(.12,.5,.12,0x5a3a22,0,1.9,.04,g);ball(.16,th.glow,0,2.25,.1,g,true);
       if(glows++<60)glow(th.glow,1.9,0,2.25,.22,g,.7);
@@ -209,6 +209,7 @@ function buildMaze(){
     mx.makeTranslation(mid(w[0]),WH+.14,mid(w[1]));cap.setMatrixAt(i,mx);col.setHex(th.top).multiplyScalar(.66+r()*.12);cap.setColorAt(i,col);
   });
   body.frustumCulled=cap.frustumCulled=false;world.add(body);world.add(cap);
+  L.walls=walls.map(function(w){return {x:mid(w[0]),z:mid(w[1]),k:w[1]*m.W+w[0],h:WH};});L.wallBody=body;L.wallCap=cap;L.deco={};L.snap=true;
   decorate(th,m);
   /* portal */
   var ex=mid(m.exit[0]),ez=mid(m.exit[1]),pg=grp(ex,0,ez,world);
@@ -242,6 +243,23 @@ function buildMaze(){
   L.triggers.push({x:sx,z:sz+.4,r:1.5,go:function(){enter('town','maze');}});L.stairs={x:sx,z:sz};
   if(run){P.x=run.x;P.z=run.z;P.yaw=run.yaw;P.hp=Math.min(run.hp,maxHp());(run.drops||[]).forEach(function(d){addDrop(d[0],d[1],d[2]);});}
   if(!run||blocked(P.x,P.z,.5)){P.x=mid(1);P.z=mid(2);P.yaw=-Math.PI/2;P.hp=run?P.hp:maxHp();}
+}
+/* walls between the camera and the hero drop to a low stone footing, so the floor stays in view.
+   f is the camera's forward direction, or null in first person (nothing is cut). */
+var cutM=new THREE.Matrix4(),cutS=new THREE.Matrix4();
+function cutWalls(dt,f){
+  var changed=false,k=L.snap?1:Math.min(1,dt*10);L.snap=false;
+  L.walls.forEach(function(w,i){
+    var dx=w.x-P.x,dz=w.z-P.z,along=f?dx*f.x+dz*f.z:0,side=f?Math.abs(dx*f.z-dz*f.x):0;
+    var want=along<-1&&along>-16&&side<10?.35:WH;
+    if(w.h===want)return;
+    w.h+=(want-w.h)*k;if(Math.abs(want-w.h)<.02)w.h=want;changed=true;
+    cutM.makeTranslation(w.x,w.h/2,w.z);cutM.multiply(cutS.makeScale(1,w.h/WH,1));L.wallBody.setMatrixAt(i,cutM);
+    var full=w.h>WH-.05;
+    cutM.makeTranslation(w.x,w.h+.14,w.z);if(!full)cutM.multiply(cutS.makeScale(0,0,0));L.wallCap.setMatrixAt(i,cutM);
+    if(L.deco[w.k])L.deco[w.k].visible=full;
+  });
+  if(changed){L.wallBody.instanceMatrix.needsUpdate=true;L.wallCap.instanceMatrix.needsUpdate=true;}
 }
 function glowBar(){
   var g=new THREE.Group(),bg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x201828,depthTest:false,fog:false})),fg=new THREE.Sprite(new THREE.SpriteMaterial({color:0xff5d73,depthTest:false,fog:false}));

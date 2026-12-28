@@ -1,21 +1,33 @@
 /* ---------- controls ---------- */
-var keys={},mv={id:null,x:0,y:0},lk={id:null,x:0},input={x:0,y:0},atkHeld=false;
+var keys={},mv={id:null,x:0,y:0},lk={id:null,x:0},tw={id:null,x:0,y:0,a:null},input={x:0,y:0},atkHeld=false;
 var stick=$('#stick'),knob=stick.querySelector('i');
-function releaseInput(){mv.id=lk.id=null;input.x=input.y=0;atkHeld=false;keys={};stick.classList.remove('active');stick.style.left=stick.style.top='';knob.style.transform='';}
+function releaseInput(){mv.id=lk.id=tw.id=null;tw.a=null;input.x=input.y=0;atkHeld=false;keys={};stick.classList.remove('active');stick.style.left=stick.style.top='';knob.style.transform='';}
 canvas.addEventListener('pointerdown',function(e){
   if(paused)return;audio();e.preventDefault();
-  if(e.pointerType!=='mouse'&&e.clientX<window.innerWidth*.45&&mv.id===null){
+  /* the walking stick lives low on the left; fingers anywhere else turn the view */
+  if(e.pointerType!=='mouse'&&e.clientX<window.innerWidth*.45&&e.clientY>window.innerHeight*.55&&mv.id===null){
     mv.id=e.pointerId;mv.x=e.clientX;mv.y=e.clientY;stick.classList.add('active');stick.style.left=(e.clientX-66)+'px';stick.style.top=(e.clientY-66)+'px';
-  }else if(lk.id===null){lk.id=e.pointerId;lk.x=e.clientX;}
+  }else if(lk.id===null){lk.id=e.pointerId;lk.x=e.clientX;lk.y=e.clientY;}
+  else if(tw.id===null){tw.id=e.pointerId;tw.x=e.clientX;tw.y=e.clientY;tw.a=null;}
   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
 });
 canvas.addEventListener('pointermove',function(e){
   if(e.pointerId===mv.id){var dx=e.clientX-mv.x,dy=e.clientY-mv.y,d=Math.hypot(dx,dy),m=55;if(d>m){dx*=m/d;dy*=m/d;}input.x=dx/m;input.y=dy/m;knob.style.transform='translate('+dx+'px,'+dy+'px)';}
-  else if(e.pointerId===lk.id){P.yaw-=(e.clientX-lk.x)*.0065;lk.x=e.clientX;P.aimT=0;}
+  else if(e.pointerId===lk.id||e.pointerId===tw.id){
+    var f=e.pointerId===lk.id?lk:tw;
+    if(tw.id===null){P.yaw-=(e.clientX-lk.x)*.0065;lk.x=e.clientX;lk.y=e.clientY;}
+    else{ /* two fingers: the field turns with the twist */
+      f.x=e.clientX;f.y=e.clientY;var dx2=tw.x-lk.x,dy2=tw.y-lk.y;
+      if(Math.hypot(dx2,dy2)>30){var a=Math.atan2(dy2,dx2);if(tw.a!==null)P.yaw+=angDiff(a,tw.a);tw.a=a;}
+    }
+    P.aimT=0;
+  }
 });
 function up(e){
   if(e.pointerId===mv.id){mv.id=null;input.x=input.y=0;stick.classList.remove('active');stick.style.left=stick.style.top='';knob.style.transform='';}
-  if(e.pointerId===lk.id)lk.id=null;
+  if(e.pointerId===tw.id){tw.id=null;tw.a=null;}
+  else if(e.pointerId===lk.id){ /* the other finger carries on looking */
+    lk.id=tw.id;lk.x=tw.x;lk.y=tw.y;tw.id=null;tw.a=null;}
 }
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
 $('#atk').addEventListener('pointerdown',function(e){e.preventDefault();if(!paused){audio();atkHeld=true;attack();}});
@@ -185,6 +197,7 @@ function updateCamera(dt,t){
     var indoors=L.type!=='maze'&&L.type!=='town',back=indoors?5:L.type==='town'?6.5:3,hi=indoors?10:L.type==='town'?10:9.4;
     camera.position.set(P.x-fx*back,hi,P.z-fz*back);camera.lookAt(P.x+fx*1.4,.8,P.z+fz*1.4);
   }
+  if(L.type==='maze')cutWalls(dt,first?null:{x:fx,z:fz});
   lamp.position.set(P.x,3.2,P.z);
   lamp.intensity=(L.type==='maze'?1.05:L.type==='town'?.5:.6)*(1+Math.sin(t*11)*.04+Math.sin(t*23.7)*.03); /* torch flicker */
   if(vm){
