@@ -18,6 +18,12 @@ function floatText(x,y,z,txt,color){
 }
 
 function heroLine(h){return (h.won?'Tyrantbane · ':'')+'Level '+h.level+' '+byId(RACES,h.race).n+' '+byId(CLASSES,h.cls).n+' · floor '+h.floor;}
+/* deleting always asks first */
+function panelDelete(id){
+  var h=SAVE.heroes.filter(function(x){return x.id===id;})[0];if(!h){panelTitle();return;}
+  openPanel('delete','<h2 class="h">Are you sure?</h2><div class="trow">'+'<div class="face">'+byId(RACES,h.race).e+'<small>'+byId(CLASSES,h.cls).e+'</small></div><div class="grow"><b>'+esc(h.name)+'</b><span>'+heroLine(h)+'</span></div></div><p>'+esc(h.name)+' and everything they have earned will be gone for good.</p>'+
+    '<div class="actions">'+btn('delyes','Yes, delete','chip','data-id="'+h.id+'"')+btn('title','No, keep '+esc(h.name),'go')+'</div>');
+}
 function panelTitle(){
   stopPreview();
   var list=SAVE.heroes.slice().sort(function(a,b){return b.played-a.played;}).map(function(h){
@@ -228,7 +234,8 @@ function tapMap(){var o=SAVE.opt,size=o.map==null?1:o.map;o.map=o.mini?(size===2
 /* ---------- panel buttons ---------- */
 var acts={
   play:function(b){var h=SAVE.heroes.filter(function(x){return x.id===b.dataset.id;})[0];if(h)startHero(h);},
-  del:function(b){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Delete?';return;}SAVE.heroes=SAVE.heroes.filter(function(x){return x.id!==b.dataset.id;});H=null;L=null;save();panelTitle();},
+  del:function(b){panelDelete(b.dataset.id);},
+  delyes:function(b){SAVE.heroes=SAVE.heroes.filter(function(x){return x.id!==b.dataset.id;});if(SAVE.cur===b.dataset.id)SAVE.cur=null;H=null;L=null;save();panelTitle();},
   'new':function(){audio();draft={id:newId(),name:randomName(),race:'human',cls:'knight',color:COLORS[0],hat:''};panelCreate();},
   title:function(){H=null;L=null;panelTitle();},
   quit:function(){save();H=null;L=null;panelTitle();},
@@ -239,7 +246,7 @@ var acts={
   color:function(b){draft.color=+b.dataset.v;panelCreate();},
   create:function(){
     var h=cleanHero({id:draft.id,name:draft.name.trim()||randomName(),race:draft.race,cls:draft.cls,color:draft.color,potions:2,floor:1,seed:1+Math.floor(Math.random()*2e9)});
-    if(SAVE.heroes.length>=30){toast('That is a lot of heroes! Delete one first.');return;}
+    if(SAVE.heroes.length>=200){toast('That is a lot of heroes! Delete one first.');return;}
     SAVE.heroes.push(h);startHero(h);
   },
   resume:function(){P.inv=Math.max(P.inv,1);closePanel();},
@@ -278,7 +285,7 @@ var acts={
   'import':function(b){importSave(b);},
   doimport:function(){
     pending.forEach(function(h){var i=SAVE.heroes.findIndex(function(x){return x.id===h.id;});if(i>=0)SAVE.heroes[i]=h;else SAVE.heroes.push(h);});
-    SAVE.heroes=SAVE.heroes.slice(0,30);var n=pending.length;pending=null;H=null;L=null;save();panelTitle();toast('Loaded '+n+(n>1?' heroes':' hero'));
+    SAVE.heroes=SAVE.heroes.slice(0,200);var n=pending.length;pending=null;H=null;L=null;save();panelTitle();toast('Loaded '+n+(n>1?' heroes':' hero'));
   },
   update:function(b){
     b.textContent='Checking...';
