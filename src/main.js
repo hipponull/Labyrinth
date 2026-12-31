@@ -269,8 +269,9 @@ document.addEventListener('visibilitychange',function(){if(document.hidden){rele
 setInterval(checkUpdate,300000);
 
 resize();showMute();showBoxes();panelTitle();$('#loading').hidden=true;checkUpdate();
+if(/^\?v=/.test(location.search)&&history.replaceState)history.replaceState(null,'',location.pathname); /* tidy up after an update */
 requestAnimationFrame(frame);
-if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){return r.update();}).catch(function(){});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 /* for automated tests */
 if(/[?&]test\b/.test(location.search))window.__lab={step:step3d,get H(){return H;},get L(){return L;},get P(){return P;},get ents(){return ents;},get SAVE(){return SAVE;},mid:mid,enter:enter,attack:attack,special:special,flood:flood,hurtMob:hurtMob,genMaze:genMaze,info:function(){return renderer.info.render;}};
